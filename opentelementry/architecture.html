@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OTel + Prometheus Architecture</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=DM+Sans:wght@400;500;600;700&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: #0a0e17;
+    color: #e2e8f0;
+    padding: 32px;
+    min-height: 100vh;
+  }
+
+  h1 {
+    font-size: 22px;
+    font-weight: 700;
+    text-align: center;
+    margin-bottom: 8px;
+    color: #f1f5f9;
+    letter-spacing: -0.5px;
+  }
+
+  .subtitle {
+    text-align: center;
+    color: #64748b;
+    font-size: 13px;
+    margin-bottom: 32px;
+  }
+
+  .diagram {
+    max-width: 1100px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+
+  .layer {
+    display: flex;
+    gap: 16px;
+    align-items: stretch;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .layer-label {
+    writing-mode: vertical-rl;
+    text-orientation: mixed;
+    transform: rotate(180deg);
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    padding: 12px 6px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 32px;
+  }
+
+  .label-producers { background: #1e293b; color: #60a5fa; }
+  .label-collector { background: #1a1e2e; color: #a78bfa; }
+  .label-backend   { background: #1e293b; color: #34d399; }
+
+  .box {
+    border-radius: 12px;
+    padding: 16px 20px;
+    flex: 1;
+    min-width: 140px;
+    max-width: 260px;
+    position: relative;
+  }
+
+  .box-title {
+    font-weight: 700;
+    font-size: 14px;
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .box-metrics {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10.5px;
+    line-height: 1.7;
+    color: #94a3b8;
+  }
+
+  .box-metrics strong {
+    color: #cbd5e1;
+    font-weight: 600;
+  }
+
+  /* Producers */
+  .producer {
+    background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+    border: 1px solid #334155;
+  }
+  .producer .box-title { color: #60a5fa; }
+
+  /* OTel boxes */
+  .otel {
+    background: linear-gradient(135deg, #1a1e3a 0%, #111827 100%);
+    border: 1px solid #4338ca55;
+  }
+  .otel .box-title { color: #a78bfa; }
+
+  .otel-gateway {
+    background: linear-gradient(135deg, #1a1e3a 0%, #111827 100%);
+    border: 1px solid #7c3aed55;
+    flex: 1;
+    max-width: 100%;
+  }
+  .otel-gateway .box-title { color: #c084fc; }
+
+  /* Backend */
+  .backend {
+    background: linear-gradient(135deg, #0f2922 0%, #0a1a14 100%);
+    border: 1px solid #10b98133;
+  }
+  .backend .box-title { color: #34d399; }
+
+  /* Arrow section */
+  .arrow-row {
+    display: flex;
+    justify-content: center;
+    padding: 4px 0;
+  }
+  .arrow {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+  }
+  .arrow-line {
+    width: 2px;
+    height: 20px;
+    background: linear-gradient(to bottom, #475569, #6366f1);
+  }
+  .arrow-head {
+    width: 0;
+    height: 0;
+    border-left: 6px solid transparent;
+    border-right: 6px solid transparent;
+    border-top: 8px solid #6366f1;
+  }
+  .arrow-label {
+    font-size: 10px;
+    color: #6366f1;
+    font-weight: 600;
+    font-family: 'JetBrains Mono', monospace;
+    margin-top: 2px;
+  }
+
+  .arrow-green .arrow-line { background: linear-gradient(to bottom, #475569, #10b981); }
+  .arrow-green .arrow-head { border-top-color: #10b981; }
+  .arrow-green .arrow-label { color: #10b981; }
+
+  /* Dashboard mapping table */
+  .mapping-table {
+    max-width: 1100px;
+    margin: 32px auto 0;
+    border-collapse: collapse;
+    width: 100%;
+    font-size: 13px;
+  }
+  .mapping-table th {
+    background: #1e293b;
+    padding: 10px 14px;
+    text-align: left;
+    font-weight: 600;
+    color: #94a3b8;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    border-bottom: 2px solid #334155;
+  }
+  .mapping-table td {
+    padding: 10px 14px;
+    border-bottom: 1px solid #1e293b;
+    vertical-align: top;
+  }
+  .mapping-table tr:hover td {
+    background: #1e293b33;
+  }
+  .metric-name {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11.5px;
+    color: #60a5fa;
+  }
+  .source-tag {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 600;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .tag-ksm     { background: #1e3a5f; color: #60a5fa; }
+  .tag-ne      { background: #3b1f1f; color: #f87171; }
+  .tag-otel    { background: #2d1b69; color: #a78bfa; }
+  .tag-kubelet { background: #1b3d2f; color: #34d399; }
+  .tag-scrape  { background: #3b3518; color: #fbbf24; }
+  .tag-self    { background: #1e293b; color: #94a3b8; }
+
+  .section-header {
+    font-size: 16px;
+    font-weight: 700;
+    color: #f1f5f9;
+    margin: 40px auto 16px;
+    max-width: 1100px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #1e293b;
+  }
+
+  .key-point {
+    max-width: 1100px;
+    margin: 24px auto;
+    background: linear-gradient(135deg, #1a1547 0%, #0f172a 100%);
+    border: 1px solid #4338ca44;
+    border-radius: 12px;
+    padding: 20px 24px;
+    font-size: 15px;
+    line-height: 1.7;
+  }
+  .key-point strong { color: #a78bfa; }
+  .key-point em { color: #60a5fa; font-style: normal; font-family: 'JetBrains Mono', monospace; font-size: 13px; }
+</style>
+</head>
+<body>
+
+<h1>OTel Collector Architecture for Kubeflow Monitoring</h1>
+<p class="subtitle">OTel replaces Prometheus Server's scraping role — not the metric producers</p>
+
+<div class="key-point">
+  <strong>Key insight:</strong> OTel Collector <strong>scrapes</strong> node-exporter and kube-state-metrics, just like Prometheus Server would.
+  Metric names pass through unchanged: <em>node_cpu_seconds_total</em> stays <em>node_cpu_seconds_total</em>.
+  OTel additionally produces its own native metrics (<em>system_*</em>, <em>k8s_*</em>) as a bonus.
+</div>
+
+<div class="diagram">
+  <!-- Layer 1: Producers -->
+  <div class="layer">
+    <div class="layer-label label-producers">Producers</div>
+    <div class="box producer">
+      <div class="box-title">📦 node-exporter</div>
+      <div class="box-metrics">
+        <strong>node_</strong>cpu_seconds_total<br>
+        <strong>node_</strong>memory_MemAvailable_bytes<br>
+        <strong>node_</strong>disk_read_bytes_total<br>
+        <strong>node_</strong>network_receive_bytes_total<br>
+        <strong>node_</strong>load1 / load5 / load15
+      </div>
+    </div>
+    <div class="box producer">
+      <div class="box-title">📦 kube-state-metrics</div>
+      <div class="box-metrics">
+        <strong>kube_</strong>node_info<br>
+        <strong>kube_</strong>pod_status_phase<br>
+        <strong>kube_</strong>deployment_status_replicas<br>
+        <strong>kube_</strong>statefulset_replicas<br>
+        <strong>kube_</strong>pod_container_resource_*
+      </div>
+    </div>
+    <div class="box producer">
+      <div class="box-title">📦 App Pods /metrics</div>
+      <div class="box-metrics">
+        <strong>envoy_</strong>cluster_upstream_rq_total<br>
+        <strong>istio_</strong>agent_cert_expiry_seconds<br>
+        <strong>certmanager_</strong>certificate_*<br>
+        <strong>training_operator_</strong>jobs_*<br>
+        Custom app metrics
+      </div>
+    </div>
+  </div>
+
+  <!-- Arrow -->
+  <div class="arrow-row">
+    <div class="arrow">
+      <div class="arrow-line"></div>
+      <div class="arrow-head"></div>
+      <div class="arrow-label">scraped by OTel (names preserved)</div>
+    </div>
+  </div>
+
+  <!-- Layer 2: OTel Agent -->
+  <div class="layer">
+    <div class="layer-label label-collector">Agent</div>
+    <div class="box otel" style="max-width:100%;flex:1;">
+      <div class="box-title">⚡ OTel Collector Agent (DaemonSet — 1 per node)</div>
+      <div class="box-metrics" style="display:flex;gap:24px;flex-wrap:wrap;">
+        <div>
+          <strong>Prometheus Receiver</strong> (scraper)<br>
+          → scrapes node-exporter<br>
+          → scrapes kube-state-metrics<br>
+          → scrapes annotated pods<br>
+          → scrapes self :8888
+        </div>
+        <div>
+          <strong>hostmetrics Receiver</strong> (native)<br>
+          → system_cpu_time_seconds_total<br>
+          → system_memory_usage_bytes<br>
+          → system_disk_io_bytes_total<br>
+          → system_network_io_bytes_total
+        </div>
+        <div>
+          <strong>kubeletstats Receiver</strong> (native)<br>
+          → k8s_pod_cpu_time_seconds_total<br>
+          → k8s_node_memory_working_set_bytes<br>
+          → container_memory_working_set_bytes<br>
+          → container_cpu_time_seconds_total
+        </div>
+        <div>
+          <strong>filelog Receiver</strong><br>
+          → container stdout/stderr logs
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Arrow -->
+  <div class="arrow-row">
+    <div class="arrow">
+      <div class="arrow-line"></div>
+      <div class="arrow-head"></div>
+      <div class="arrow-label">OTLP gRPC :4317</div>
+    </div>
+  </div>
+
+  <!-- Layer 3: OTel Gateway -->
+  <div class="layer">
+    <div class="layer-label label-collector">Gateway</div>
+    <div class="box otel-gateway">
+      <div class="box-title">🌐 OTel Collector Gateway (Deployment — 1 replica)</div>
+      <div class="box-metrics" style="display:flex;gap:24px;flex-wrap:wrap;">
+        <div>
+          <strong>OTLP Receiver</strong><br>
+          → all metrics from agents
+        </div>
+        <div>
+          <strong>k8s_cluster Receiver</strong> (native)<br>
+          → OTel cluster metrics (bonus)
+        </div>
+        <div>
+          <strong>k8sobjects Receiver</strong><br>
+          → K8s events as logs
+        </div>
+        <div>
+          <strong>Exporters</strong><br>
+          → prometheusremotewrite → Prometheus<br>
+          → otlphttp → Loki
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Arrow -->
+  <div class="arrow-row">
+    <div class="arrow arrow-green">
+      <div class="arrow-line"></div>
+      <div class="arrow-head"></div>
+      <div class="arrow-label">remote_write + OTLP/HTTP</div>
+    </div>
+  </div>
+
+  <!-- Layer 4: Backend -->
+  <div class="layer">
+    <div class="layer-label label-backend">Backend</div>
+    <div class="box backend">
+      <div class="box-title">📊 Remote Prometheus</div>
+      <div class="box-metrics">
+        34.72.142.8:9090<br>
+        Stores all metrics<br>
+        All names unchanged
+      </div>
+    </div>
+    <div class="box backend">
+      <div class="box-title">📋 Loki</div>
+      <div class="box-metrics">
+        34.72.142.8:3100<br>
+        Stores logs + K8s events
+      </div>
+    </div>
+    <div class="box backend">
+      <div class="box-title">📈 Grafana</div>
+      <div class="box-metrics">
+        Queries Prometheus<br>
+        Your custom dashboard<br>
+        works unchanged
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="section-header">Dashboard Panel → Metric Source Mapping</div>
+
+<table class="mapping-table">
+<thead>
+<tr>
+  <th>Dashboard Section</th>
+  <th>Metric Pattern</th>
+  <th>Source</th>
+  <th>How OTel Gets It</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>☸️ Cluster Overview</td>
+  <td><span class="metric-name">kube_node_info, kube_pod_status_phase, kube_deployment_*</span></td>
+  <td><span class="source-tag tag-ksm">kube-state-metrics</span></td>
+  <td>Prometheus receiver scrapes KSM /metrics endpoint</td>
+</tr>
+<tr>
+  <td>🖥️ Node Memory/Disk/Load</td>
+  <td><span class="metric-name">node_memory_*, node_filesystem_*, node_load*, node_disk_*, node_network_*</span></td>
+  <td><span class="source-tag tag-ne">node-exporter</span></td>
+  <td>Prometheus receiver scrapes NE /metrics endpoint</td>
+</tr>
+<tr>
+  <td>🖥️ Node CPU % gauge</td>
+  <td><span class="metric-name">system_cpu_time_seconds_total</span></td>
+  <td><span class="source-tag tag-otel">hostmetrics receiver</span></td>
+  <td>OTel collects natively from host OS</td>
+</tr>
+<tr>
+  <td>🐳 Top Pods CPU/Mem</td>
+  <td><span class="metric-name">k8s_pod_cpu_time_*, k8s_pod_memory_*, container_*</span></td>
+  <td><span class="source-tag tag-kubelet">kubeletstats receiver</span></td>
+  <td>OTel queries kubelet API natively</td>
+</tr>
+<tr>
+  <td>🔧 Kubelet Node Metrics</td>
+  <td><span class="metric-name">k8s_node_cpu_usage, k8s_node_memory_*, k8s_node_filesystem_*</span></td>
+  <td><span class="source-tag tag-kubelet">kubeletstats receiver</span></td>
+  <td>OTel queries kubelet API natively</td>
+</tr>
+<tr>
+  <td>🚀 Workloads</td>
+  <td><span class="metric-name">kube_deployment_*, kube_statefulset_*, kube_daemonset_*, kube_hpa_*</span></td>
+  <td><span class="source-tag tag-ksm">kube-state-metrics</span></td>
+  <td>Prometheus receiver scrapes KSM /metrics endpoint</td>
+</tr>
+<tr>
+  <td>🖧 System/Host OTel</td>
+  <td><span class="metric-name">system_cpu_*, system_memory_*, system_disk_*, system_network_*, system_filesystem_*</span></td>
+  <td><span class="source-tag tag-otel">hostmetrics receiver</span></td>
+  <td>OTel collects natively from host OS</td>
+</tr>
+<tr>
+  <td>🔗 Istio/Envoy</td>
+  <td><span class="metric-name">envoy_cluster_*, istio_agent_*, pilot_xds_*</span></td>
+  <td><span class="source-tag tag-scrape">pod annotations</span></td>
+  <td>Prometheus receiver scrapes annotated pods</td>
+</tr>
+<tr>
+  <td>🔐 Cert-Manager</td>
+  <td><span class="metric-name">certmanager_certificate_*, citadel_server_*</span></td>
+  <td><span class="source-tag tag-scrape">pod annotations</span></td>
+  <td>Prometheus receiver scrapes annotated pods</td>
+</tr>
+<tr>
+  <td>📡 OTel Collector Health</td>
+  <td><span class="metric-name">otelcol_receiver_*, otelcol_exporter_*, otelcol_process_*</span></td>
+  <td><span class="source-tag tag-self">self-telemetry :8888</span></td>
+  <td>Prometheus receiver scrapes collector's own metrics</td>
+</tr>
+</tbody>
+</table>
+
+</body>
+</html>

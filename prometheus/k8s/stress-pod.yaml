@@ -1,0 +1,26 @@
+
+
+kubectl apply -f - << 'EOF'
+apiVersion: v1
+kind: Pod
+metadata:
+  name: stress-test-pod
+spec:
+  containers:
+  - name: stress
+    image: ubuntu:24.04
+    command: ["/bin/bash", "-c"]
+    args:
+      - |
+        apt-get update -qq &&
+        apt-get install -y stress-ng &&
+        stress-ng --vm 2 --vm-bytes 900M --timeout 600s
+    resources:
+      requests:
+        cpu: "100m"
+        memory: "256Mi"
+      limits:
+        cpu: "200m"
+        memory: "512Mi"   # limit 512Mi → OOMKill when stress uses 900M
+  restartPolicy: Always   # restart so you can see multiple OOMKills
+EOF

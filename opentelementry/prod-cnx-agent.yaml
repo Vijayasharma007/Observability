@@ -1,0 +1,274 @@
+nameOverride: otel-collector-agent
+mode: daemonset
+ 
+presets:
+  hostMetrics:
+    enabled: true
+  kubeletMetrics:
+    enabled: true
+  kubernetesAttributes:
+    enabled: true
+    extractAllPodLabels: true
+    extractAllPodAnnotations: true
+  clusterMetrics:
+    enabled: false
+  logsCollection:
+    enabled: true
+    includeCollectorLogs: false
+    storeCheckpoints: false
+ 
+serviceAccount:
+  create: true
+  name: otel-collector-agent
+ 
+image:
+  repository: otel/opentelemetry-collector-contrib
+  tag: "0.146.0"
+  pullPolicy: IfNotPresent
+ 
+command:
+  name: otelcol-contrib
+ 
+resources:
+  limits:
+    cpu: 500m
+    memory: 1Gi
+  requests:
+    cpu: 200m
+    memory: 512Mi
+ 
+useGOMEMLIMIT: true
+ 
+ports:
+  otlp:
+    enabled: true
+    containerPort: 4317
+    servicePort: 4317
+    protocol: TCP
+  otlp-http:
+    enabled: true
+    containerPort: 4318
+    servicePort: 4318
+    protocol: TCP
+  metrics:
+    enabled: true
+    containerPort: 8888
+    servicePort: 8888
+  jaeger-compact:
+    enabled: false
+  jaeger-grpc:
+    enabled: false
+  jaeger-thrift-http:
+    enabled: false
+  zipkin:
+    enabled: false
+ 
+livenessProbe:
+  httpGet:
+    port: 13133
+    path: /
+  initialDelaySeconds: 15
+  periodSeconds: 10
+ 
+readinessProbe:
+  httpGet:
+    port: 13133
+    path: /
+  initialDelaySeconds: 5
+  periodSeconds: 5
+ 
+config:
+  receivers:
+    otlp:
+      protocols:
+        grpc:
+          endpoint: 0.0.0.0:4317
+        http:
+          endpoint: 0.0.0.0:4318
+ 
+    prometheus:
+      config:
+        scrape_configs:
+          - job_name: kubernetes-pods
+            scrape_interval: 60s
+            honor_labels: true
+            kubernetes_sd_configs:
+              - role: pod
+            relabel_configs:
+              - source_labels: [__meta_kubernetes_pod_annotation_prometheus_io_scrape]
+                action: keep
+                regex: "true"
+              - source_labels: [__meta_kubernetes_pod_annotation_prometheus_io_path]
+                action: replace
+                target_label: __metrics_path__
+                regex: (.+)
+              - source_labels: [__address__, __meta_kubernetes_pod_annotation_prometheus_io_port]
+                action: replace
+                regex: ([^:]+)(?::\d+)?;(\d+)
+                replacement: $1:$2
+                target_label: __address__
+              - action: labelmap
+                regex: __meta_kubernetes_pod_label_(.+)
+              - source_labels: [__meta_kubernetes_namespace]
+                action: replace
+                target_label: namespace
+              - source_labels: [__meta_kubernetes_pod_name]
+                action: replace
+                target_label: pod
+
+          # -----------------------------------------------------------
+          # Istio agent metrics — port 15020
+          # Provides: istio_agent_*, istio_build, istiod_*
+          # -----------------------------------------------------------
+          - job_name: istio-agent
+            scrape_interval: 30s
+            metrics_path: /stats/prometheus
+            kubernetes_sd_configs:
+              - role: pod
+            relabel_configs:
+              - source_labels: [__meta_kubernetes_pod_container_name]
+                action: keep
+                regex: istio-proxy
+              - source_labels: [__address__]
+                action: replace
+                regex: ([^:]+)(?::\d+)?
+                replacement: $1:15020
+                target_label: __address__
+              - action: labelmap
+                regex: __meta_kubernetes_pod_label_(.+)
+              - source_labels: [__meta_kubernetes_namespace]
+                action: replace
+                target_label: namespace
+              - source_labels: [__meta_kubernetes_pod_name]
+                action: replace
+                target_label: pod
+            metric_relabel_configs:
+              - source_labels: [__name__]
+                action: keep
+                regex: istio_agent_.*|istio_build|istiod_.*|istio_requests_total|istio_request_duration_milliseconds.*|istio_request_bytes.*|istio_response_bytes.*|istio_tcp_.*
+
+          # -----------------------------------------------------------
+          # Envoy proxy stats — port 15090
+          # Provides: istio_requests_total (if stats filter active),
+          # otherwise raw envoy_* metrics as fallback.
+          # No metric filter — collects all istio_* and envoy_*
+          # so we can see what the sidecar actually exposes.
+          # -----------------------------------------------------------
+          - job_name: envoy-stats
+            scrape_interval: 15s
+            metrics_path: /stats/prometheus
+            kubernetes_sd_configs:
+              - role: pod
+            relabel_configs:
+              - source_labels: [__meta_kubernetes_pod_container_name]
+                action: keep
+                regex: istio-proxy
+              - source_labels: [__address__]
+                action: replace
+                regex: ([^:]+)(?::\d+)?
+                replacement: $1:15090
+                target_label: __address__
+              - action: labelmap
+                regex: __meta_kubernetes_pod_label_(.+)
+              - source_labels: [__meta_kubernetes_namespace]
+                action: replace
+                target_label: namespace
+              - source_labels: [__meta_kubernetes_pod_name]
+                action: replace
+                target_label: pod
+            metric_relabel_configs:
+              # Keep istio standard metrics + key envoy traffic metrics
+              - source_labels: [__name__]
+                action: keep
+                regex: istio_requests_total|istio_request_duration_milliseconds.*|istio_request_bytes.*|istio_response_bytes.*|istio_tcp_.*|envoy_cluster_upstream_rq_total|envoy_cluster_upstream_rq_time_bucket|envoy_cluster_upstream_rq_time_sum|envoy_cluster_upstream_rq_time_count|envoy_cluster_upstream_cx_active|envoy_cluster_upstream_rq_xx|envoy_http_downstream_rq_total|envoy_http_downstream_rq_xx|envoy_http_downstream_rq_time_bucket|envoy_http_downstream_rq_time_sum|envoy_http_downstream_rq_time_count|envoy_listener_downstream_cx_active
+ 
+  processors:
+    memory_limiter:
+      check_interval: 1s
+      limit_percentage: 70
+      spike_limit_percentage: 25
+    batch:
+      send_batch_size: 5000
+      send_batch_max_size: 10000
+      timeout: 10s
+    resourcedetection:
+      detectors: [env, system]
+      timeout: 2s
+      override: false
+    k8sattributes:
+      auth_type: serviceAccount
+      passthrough: false
+      extract:
+        metadata:
+          - service.instance.id
+          - service.name
+          - service.namespace
+          - service.version
+          - k8s.daemonset.name
+          - k8s.deployment.name
+          - k8s.job.name
+          - k8s.namespace.name
+          - k8s.pod.name
+          - k8s.replicaset.name
+          - k8s.statefulset.name
+ 
+  exporters:
+    otlp:
+      endpoint: "otel-gateway-otel-gateway-prod.monitoring.svc.cluster.local:4317"
+      tls:
+        insecure: true
+      timeout: 30s
+      retry_on_failure:
+        enabled: true
+        initial_interval: 5s
+        max_interval: 30s
+        max_elapsed_time: 300s
+      sending_queue:
+        enabled: true
+        num_consumers: 5
+        queue_size: 1000
+    debug:
+      verbosity: normal
+ 
+  extensions:
+    health_check: {}
+ 
+  service:
+    extensions: [health_check]
+    pipelines:
+      metrics:
+        receivers: [otlp, prometheus, hostmetrics]
+        processors: [memory_limiter, k8sattributes, resourcedetection, batch]
+        exporters: [otlp, debug]
+ 
+      logs:
+        receivers: [filelog]
+        processors: [memory_limiter, k8sattributes, resourcedetection, batch]
+        exporters: [otlp]
+ 
+autoscaling:
+  enabled: false
+ 
+networkPolicy:
+  enabled: false
+  allowIngressFrom: []
+  egressRules:
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+      ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP
+        - port: 4317
+          protocol: TCP
+        - port: 4318
+          protocol: TCP
+        - port: 10250     
+          protocol: TCP
+ 
+ 
+# helm upgrade --install otel-agent open-telemetry/opentelemetry-collector \
+#   --namespace monitoring \
+#   --values values-agent.yaml

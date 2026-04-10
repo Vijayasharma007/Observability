@@ -1,0 +1,25 @@
+# docker run -d \
+#   --name prometheus-msteams \
+#   --restart unless-stopped \
+#   -p 2000:2000 \
+#   -e TEAMS_INCOMING_WEBHOOK_URL="https://honeywellprod.webhook.office.com/webhookb2/cedd13aa-4db1-4b5c-86b8-69786f636ca8@96ece526-9c7d-48b0-8daf-8b93c90a5d18/IncomingWebhook/31a5469c982a4d16bc63e60687cf733e/82ff3ec0-3633-48d5-b63d-123180614995/V29Ku3y3vZoKIC1SFwprCH0YnNwggc9zXcQPlyURqfn8w1" \
+#   -e TEAMS_REQUEST_URI=alertmanager \
+#   quay.io/prometheusmsteams/prometheus-msteams
+
+
+global:
+  
+route:
+  receiver: 'webhook-notifications'
+  group_by: ['alertname', 'severity']
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 4h
+
+              
+receivers:
+  - name: 'webhook-notifications'
+    webhook_configs:
+      - send_resolved: true
+        url: 'http://localhost:2000/alertmanager'
+          

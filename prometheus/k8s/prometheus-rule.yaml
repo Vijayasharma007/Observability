@@ -1,0 +1,20 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: test-gmail-alert
+  namespace: monitoring
+  labels:
+    prometheus: k8s      
+    release: prometheus                       # ← matches default selector in kube-prometheus-stack
+    role: alert-rules
+spec:
+  groups:
+  - name: immediate-alerts.example
+    rules:
+    - alert: TestImmediateEmailAlert
+      expr: vector(1) > 0
+      labels:
+        severity: critical
+      annotations:
+        summary: "TEST: Immediate alert (should email quickly)"
+        description: "This alert fires without delay to test email delivery."

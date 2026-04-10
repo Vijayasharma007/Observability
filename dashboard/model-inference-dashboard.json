@@ -1,0 +1,4019 @@
+{
+  "annotations": {
+    "list": []
+  },
+  "description": "Model Inference Monitoring \u2014 CPU/Memory utilization segmented by namespace, Success Rate, Request Latency, Error Rate from Istio sidecar, Response Type distribution, and per-model inference cost estimation. All metrics via OpenTelemetry.",
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [],
+  "panels": [
+    {
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "id": 100,
+      "title": "Overview \u2014 Aggregate Model Health",
+      "type": "row"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "max": 1,
+          "min": 0,
+          "unit": "percentunit",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 0.9
+              },
+              {
+                "color": "yellow",
+                "value": 0.95
+              },
+              {
+                "color": "green",
+                "value": 0.99
+              }
+            ]
+          }
+        }
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 4,
+        "x": 0,
+        "y": 1
+      },
+      "id": 1,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "area",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum(rate(istio_requests_total{destination_workload=~\\\".*predictor.*\\\", destination_workload_namespace=~\\\"$namespace\\\", response_code=~\\\"2..\\\"}[$__rate_interval])) / sum(rate(istio_requests_total{destination_workload=~\\\".*predictor.*\\\", destination_workload_namespace=~\\\"$namespace\\\"}[$__rate_interval]))",
+          "legendFormat": "",
+          "refId": "A"
+        }
+      ],
+      "title": "Success Rate (2xx only)",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "min": 0,
+          "unit": "percentunit",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 0.01
+              },
+              {
+                "color": "orange",
+                "value": 0.05
+              },
+              {
+                "color": "red",
+                "value": 0.1
+              }
+            ]
+          }
+        }
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 4,
+        "x": 8,
+        "y": 1
+      },
+      "id": 2,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "area",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum(rate(istio_requests_total{destination_workload=~\".*predictor.*\", destination_workload_namespace=~\"$namespace\", response_code=~\"5..\"}[$__rate_interval])) / sum(rate(istio_requests_total{destination_workload=~\".*predictor.*\", destination_workload_namespace=~\"$namespace\"}[$__rate_interval]))",
+          "legendFormat": "",
+          "refId": "A"
+        }
+      ],
+      "title": "Error Rate (5xx)",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "fixedColor": "blue",
+            "mode": "fixed"
+          },
+          "min": 0,
+          "unit": "reqps",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          }
+        }
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 3,
+        "x": 12,
+        "y": 1
+      },
+      "id": 3,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "area",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum(rate(istio_requests_total{destination_workload=~\".*predictor.*\", destination_workload_namespace=~\"$namespace\"}[$__rate_interval]))",
+          "legendFormat": "",
+          "refId": "A"
+        }
+      ],
+      "title": "Request Rate",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "min": 0,
+          "unit": "ms",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 250
+              },
+              {
+                "color": "orange",
+                "value": 500
+              },
+              {
+                "color": "red",
+                "value": 1000
+              }
+            ]
+          }
+        }
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 3,
+        "x": 15,
+        "y": 1
+      },
+      "id": 4,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "area",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "histogram_quantile(0.50, sum by(le)(rate(istio_request_duration_milliseconds_bucket{destination_workload=~\".*predictor.*\", destination_workload_namespace=~\"$namespace\"}[$__rate_interval])))",
+          "legendFormat": "",
+          "refId": "A"
+        }
+      ],
+      "title": "P50 Latency",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "min": 0,
+          "unit": "ms",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 500
+              },
+              {
+                "color": "orange",
+                "value": 1000
+              },
+              {
+                "color": "red",
+                "value": 2000
+              }
+            ]
+          }
+        }
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 3,
+        "x": 18,
+        "y": 1
+      },
+      "id": 5,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "area",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "histogram_quantile(0.99, sum by(le)(rate(istio_request_duration_milliseconds_bucket{destination_workload=~\".*predictor.*\", destination_workload_namespace=~\"$namespace\"}[$__rate_interval])))",
+          "legendFormat": "",
+          "refId": "A"
+        }
+      ],
+      "title": "P99 Latency",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "min": 0,
+          "unit": "percentunit",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 0.01
+              },
+              {
+                "color": "orange",
+                "value": 0.05
+              },
+              {
+                "color": "red",
+                "value": 0.1
+              }
+            ]
+          }
+        }
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 4,
+        "x": 4,
+        "y": 1
+      },
+      "id": 7,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "area",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum(rate(istio_requests_total{destination_workload=~\".*predictor.*\", destination_workload_namespace=~\"$namespace\", response_code=~\"4..\"}[$__rate_interval])) / sum(rate(istio_requests_total{destination_workload=~\".*predictor.*\", destination_workload_namespace=~\"$namespace\"}[$__rate_interval]))",
+          "legendFormat": "",
+          "refId": "A"
+        }
+      ],
+      "title": "4xx Rate (client errors)",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "fixedColor": "purple",
+            "mode": "fixed"
+          },
+          "unit": "short",
+          "decimals": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "purple",
+                "value": null
+              }
+            ]
+          }
+        }
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 3,
+        "x": 21,
+        "y": 1
+      },
+      "id": 6,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "count(count by(k8s_pod_name)(k8s_pod_cpu_usage{k8s_namespace_name=~\"$namespace\", k8s_pod_name=~\".*predictor.*\", k8s_pod_name=~\"$model\"}))",
+          "legendFormat": "",
+          "refId": "A"
+        }
+      ],
+      "title": "Active Model Pods",
+      "type": "stat"
+    },
+    {
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 6
+      },
+      "id": 110,
+      "title": "CPU & Memory Utilization \u2014 by Namespace",
+      "type": "row"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 15,
+            "lineWidth": 1,
+            "showPoints": "never",
+            "spanNulls": true,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "axisLabel": "CPU (cores)"
+          },
+          "unit": "short",
+          "decimals": 3
+        }
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 7
+      },
+      "id": 11,
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "max",
+            "last"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by(k8s_namespace_name, k8s_pod_name)(k8s_pod_cpu_usage{k8s_namespace_name=~\"$namespace\", k8s_pod_name=~\".*predictor.*\", k8s_pod_name=~\"$model\"})",
+          "legendFormat": "{{k8s_namespace_name}} / {{k8s_pod_name}}",
+          "refId": "A"
+        }
+      ],
+      "title": "CPU Usage per Model Pod (cores)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 15,
+            "lineWidth": 1,
+            "showPoints": "never",
+            "spanNulls": true,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "axisLabel": "Memory"
+          },
+          "unit": "bytes"
+        }
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 7
+      },
+      "id": 12,
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "max",
+            "last"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by(k8s_namespace_name, k8s_pod_name)(k8s_pod_memory_working_set_bytes{k8s_namespace_name=~\"$namespace\", k8s_pod_name=~\".*predictor.*\", k8s_pod_name=~\"$model\"})",
+          "legendFormat": "{{k8s_namespace_name}} / {{k8s_pod_name}}",
+          "refId": "A"
+        }
+      ],
+      "title": "Memory Working Set per Model Pod",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 80,
+            "lineWidth": 0,
+            "showPoints": "never",
+            "stacking": {
+              "group": "A",
+              "mode": "normal"
+            },
+            "axisLabel": "CPU (cores)"
+          },
+          "unit": "short",
+          "decimals": 3
+        }
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 15
+      },
+      "id": 13,
+      "options": {
+        "legend": {
+          "calcs": [
+            "last"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by(k8s_namespace_name)(k8s_pod_cpu_usage{k8s_namespace_name=~\"$namespace\", k8s_pod_name=~\".*predictor.*\", k8s_pod_name=~\"$model\"})",
+          "legendFormat": "{{k8s_namespace_name}}",
+          "refId": "A"
+        }
+      ],
+      "title": "Total CPU by Namespace (stacked)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 80,
+            "lineWidth": 0,
+            "showPoints": "never",
+            "stacking": {
+              "group": "A",
+              "mode": "normal"
+            },
+            "axisLabel": "Memory"
+          },
+          "unit": "bytes"
+        }
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 15
+      },
+      "id": 14,
+      "options": {
+        "legend": {
+          "calcs": [
+            "last"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by(k8s_namespace_name)(k8s_pod_memory_working_set_bytes{k8s_namespace_name=~\"$namespace\", k8s_pod_name=~\".*predictor.*\", k8s_pod_name=~\"$model\"})",
+          "legendFormat": "{{k8s_namespace_name}}",
+          "refId": "A"
+        }
+      ],
+      "title": "Total Memory by Namespace (stacked)",
+      "type": "timeseries"
+    },
+    {
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 23
+      },
+      "id": 120,
+      "title": "Service Reliability \u2014 istio_requests_total & istio_request_duration_milliseconds",
+      "type": "row"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 8,
+            "lineWidth": 2,
+            "showPoints": "never",
+            "spanNulls": true,
+            "axisLabel": "Latency (ms)"
+          },
+          "unit": "ms"
+        }
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 24
+      },
+      "id": 21,
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "max",
+            "last"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "histogram_quantile(0.50, sum by(le)(rate(istio_request_duration_milliseconds_bucket{destination_workload=~\".*predictor.*\", destination_workload_namespace=~\"$namespace\"}[$__rate_interval])))",
+          "legendFormat": "P50",
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "histogram_quantile(0.90, sum by(le)(rate(istio_request_duration_milliseconds_bucket{destination_workload=~\".*predictor.*\", destination_workload_namespace=~\"$namespace\"}[$__rate_interval])))",
+          "legendFormat": "P90",
+          "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "histogram_quantile(0.95, sum by(le)(rate(istio_request_duration_milliseconds_bucket{destination_workload=~\".*predictor.*\", destination_workload_namespace=~\"$namespace\"}[$__rate_interval])))",
+          "legendFormat": "P95",
+          "refId": "C"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "histogram_quantile(0.99, sum by(le)(rate(istio_request_duration_milliseconds_bucket{destination_workload=~\".*predictor.*\", destination_workload_namespace=~\"$namespace\"}[$__rate_interval])))",
+          "legendFormat": "P99",
+          "refId": "D"
+        }
+      ],
+      "title": "Aggregate Latency Percentiles (P50/P90/P95/P99)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            }
+          },
+          "unit": "reqps"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "2xx"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "green",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "3xx"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "blue",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "4xx"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "orange",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "5xx"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "red",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 24
+      },
+      "id": 31,
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "showLegend": true,
+          "values": [
+            "value",
+            "percent"
+          ]
+        },
+        "pieType": "donut",
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        },
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum(rate(istio_requests_total{destination_workload=~\".*predictor.*\", destination_workload_namespace=~\"$namespace\", response_code=~\"2..\"}[$__rate_interval]))",
+          "legendFormat": "2xx",
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum(rate(istio_requests_total{destination_workload=~\".*predictor.*\", destination_workload_namespace=~\"$namespace\", response_code=~\"3..\"}[$__rate_interval]))",
+          "legendFormat": "3xx",
+          "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum(rate(istio_requests_total{destination_workload=~\".*predictor.*\", destination_workload_namespace=~\"$namespace\", response_code=~\"4..\"}[$__rate_interval]))",
+          "legendFormat": "4xx",
+          "refId": "C"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum(rate(istio_requests_total{destination_workload=~\".*predictor.*\", destination_workload_namespace=~\"$namespace\", response_code=~\"5..\"}[$__rate_interval]))",
+          "legendFormat": "5xx",
+          "refId": "D"
+        }
+      ],
+      "title": "Response Code Distribution (All Models)",
+      "type": "piechart"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 5,
+            "lineWidth": 1,
+            "showPoints": "never",
+            "spanNulls": true
+          },
+          "max": 1,
+          "min": 0,
+          "unit": "percentunit"
+        }
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 0,
+        "y": 32
+      },
+      "id": 41,
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "last"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by(destination_workload, destination_workload_namespace)(rate(istio_requests_total{destination_workload=~\".*predictor.*\", destination_workload_namespace=~\"$namespace\", response_code!~\"5..\"}[$__rate_interval])) / sum by(destination_workload, destination_workload_namespace)(rate(istio_requests_total{destination_workload=~\".*predictor.*\", destination_workload_namespace=~\"$namespace\"}[$__rate_interval]))",
+          "legendFormat": "{{destination_workload_namespace}} / {{destination_workload}}",
+          "refId": "A"
+        }
+      ],
+      "title": "Success Rate per Model (non-5xx)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 5,
+            "lineWidth": 1,
+            "showPoints": "never",
+            "spanNulls": true
+          },
+          "min": 0,
+          "unit": "percentunit"
+        }
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 8,
+        "y": 32
+      },
+      "id": 42,
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "max",
+            "last"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by(destination_workload, destination_workload_namespace)(rate(istio_requests_total{destination_workload=~\".*predictor.*\", destination_workload_namespace=~\"$namespace\", response_code=~\"5..\"}[$__rate_interval])) / sum by(destination_workload, destination_workload_namespace)(rate(istio_requests_total{destination_workload=~\".*predictor.*\", destination_workload_namespace=~\"$namespace\"}[$__rate_interval]))",
+          "legendFormat": "{{destination_workload_namespace}} / {{destination_workload}}",
+          "refId": "A"
+        }
+      ],
+      "title": "Error Rate per Model (5xx)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 5,
+            "lineWidth": 1,
+            "showPoints": "never",
+            "spanNulls": true
+          },
+          "min": 0,
+          "unit": "reqps"
+        }
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 16,
+        "y": 32
+      },
+      "id": 43,
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "max",
+            "last"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by(destination_workload, destination_workload_namespace)(rate(istio_requests_total{destination_workload=~\".*predictor.*\", destination_workload_namespace=~\"$namespace\"}[$__rate_interval]))",
+          "legendFormat": "{{destination_workload_namespace}} / {{destination_workload}}",
+          "refId": "A"
+        }
+      ],
+      "title": "Request Rate per Model (req/s)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 8,
+            "lineWidth": 2,
+            "showPoints": "never",
+            "spanNulls": true,
+            "axisLabel": "Latency (ms)"
+          },
+          "unit": "ms"
+        }
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 40
+      },
+      "id": 61,
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "max",
+            "last"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "histogram_quantile(0.50, sum by(le, destination_workload, destination_workload_namespace)(rate(istio_request_duration_milliseconds_bucket{destination_workload=~\".*predictor.*\", destination_workload_namespace=~\"$namespace\"}[$__rate_interval])))",
+          "legendFormat": "{{destination_workload_namespace}}/{{destination_workload}} P50",
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "histogram_quantile(0.90, sum by(le, destination_workload, destination_workload_namespace)(rate(istio_request_duration_milliseconds_bucket{destination_workload=~\".*predictor.*\", destination_workload_namespace=~\"$namespace\"}[$__rate_interval])))",
+          "legendFormat": "{{destination_workload_namespace}}/{{destination_workload}} P90",
+          "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "histogram_quantile(0.95, sum by(le, destination_workload, destination_workload_namespace)(rate(istio_request_duration_milliseconds_bucket{destination_workload=~\".*predictor.*\", destination_workload_namespace=~\"$namespace\"}[$__rate_interval])))",
+          "legendFormat": "{{destination_workload_namespace}}/{{destination_workload}} P95",
+          "refId": "C"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "histogram_quantile(0.99, sum by(le, destination_workload, destination_workload_namespace)(rate(istio_request_duration_milliseconds_bucket{destination_workload=~\".*predictor.*\", destination_workload_namespace=~\"$namespace\"}[$__rate_interval])))",
+          "legendFormat": "{{destination_workload_namespace}}/{{destination_workload}} P99",
+          "refId": "D"
+        }
+      ],
+      "title": "All Latency Percentiles per Model (P50/P90/P95/P99)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 80,
+            "lineWidth": 0,
+            "showPoints": "never",
+            "stacking": {
+              "group": "A",
+              "mode": "normal"
+            },
+            "axisLabel": "req/s"
+          },
+          "unit": "reqps"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*2xx"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "green",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*4xx"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "orange",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*5xx"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "red",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 40
+      },
+      "id": 32,
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "last"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by(destination_workload)(rate(istio_requests_total{destination_workload=~\".*predictor.*\", destination_workload_namespace=~\"$namespace\", response_code=~\"2..\"}[$__rate_interval]))",
+          "legendFormat": "{{destination_workload}} 2xx",
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by(destination_workload)(rate(istio_requests_total{destination_workload=~\".*predictor.*\", destination_workload_namespace=~\"$namespace\", response_code=~\"4..\"}[$__rate_interval]))",
+          "legendFormat": "{{destination_workload}} 4xx",
+          "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by(destination_workload)(rate(istio_requests_total{destination_workload=~\".*predictor.*\", destination_workload_namespace=~\"$namespace\", response_code=~\"5..\"}[$__rate_interval]))",
+          "legendFormat": "{{destination_workload}} 5xx",
+          "refId": "C"
+        }
+      ],
+      "title": "Response Codes per Model Over Time",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": false
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Model"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 280
+              },
+              {
+                "id": "custom.filterable",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Namespace"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 150
+              },
+              {
+                "id": "custom.filterable",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "2xx/s"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "reqps"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "gradient"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "4xx/s"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "reqps"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "gradient"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 0.1
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "5xx/s"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "reqps"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "gradient"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 0.01
+                    },
+                    {
+                      "color": "red",
+                      "value": 0.1
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Success %"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "gradient"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 0.95
+                    },
+                    {
+                      "color": "green",
+                      "value": 0.99
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Error %"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "gradient"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "yellow",
+                      "value": 0.01
+                    },
+                    {
+                      "color": "red",
+                      "value": 0.05
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "P50 (ms)"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "ms"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "P99 (ms)"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "ms"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 24,
+        "x": 0,
+        "y": 48
+      },
+      "id": 63,
+      "options": {
+        "cellHeight": "sm",
+        "footer": {
+          "countRows": false,
+          "fields": [
+            "2xx/s",
+            "4xx/s",
+            "5xx/s"
+          ],
+          "reducer": [
+            "sum"
+          ],
+          "show": true
+        },
+        "showHeader": true,
+        "sortBy": [
+          {
+            "desc": true,
+            "displayName": "5xx/s"
+          }
+        ]
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by(destination_workload, destination_workload_namespace)(rate(istio_requests_total{destination_workload=~\".*predictor.*\", destination_workload_namespace=~\"$namespace\", response_code=~\"2..\"}[$__rate_interval]))",
+          "format": "table",
+          "instant": true,
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by(destination_workload, destination_workload_namespace)(rate(istio_requests_total{destination_workload=~\".*predictor.*\", destination_workload_namespace=~\"$namespace\", response_code=~\"4..\"}[$__rate_interval]))",
+          "format": "table",
+          "instant": true,
+          "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by(destination_workload, destination_workload_namespace)(rate(istio_requests_total{destination_workload=~\".*predictor.*\", destination_workload_namespace=~\"$namespace\", response_code=~\"5..\"}[$__rate_interval]))",
+          "format": "table",
+          "instant": true,
+          "refId": "C"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by(destination_workload, destination_workload_namespace)(rate(istio_requests_total{destination_workload=~\".*predictor.*\", destination_workload_namespace=~\"$namespace\", response_code!~\"5..\"}[$__rate_interval])) / sum by(destination_workload, destination_workload_namespace)(rate(istio_requests_total{destination_workload=~\".*predictor.*\", destination_workload_namespace=~\"$namespace\"}[$__rate_interval]))",
+          "format": "table",
+          "instant": true,
+          "refId": "D"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by(destination_workload, destination_workload_namespace)(rate(istio_requests_total{destination_workload=~\".*predictor.*\", destination_workload_namespace=~\"$namespace\", response_code=~\"5..\"}[$__rate_interval])) / sum by(destination_workload, destination_workload_namespace)(rate(istio_requests_total{destination_workload=~\".*predictor.*\", destination_workload_namespace=~\"$namespace\"}[$__rate_interval]))",
+          "format": "table",
+          "instant": true,
+          "refId": "E"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "histogram_quantile(0.50, sum by(le, destination_workload, destination_workload_namespace)(rate(istio_request_duration_milliseconds_bucket{destination_workload=~\".*predictor.*\", destination_workload_namespace=~\"$namespace\"}[$__rate_interval])))",
+          "format": "table",
+          "instant": true,
+          "refId": "F"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "histogram_quantile(0.99, sum by(le, destination_workload, destination_workload_namespace)(rate(istio_request_duration_milliseconds_bucket{destination_workload=~\".*predictor.*\", destination_workload_namespace=~\"$namespace\"}[$__rate_interval])))",
+          "format": "table",
+          "instant": true,
+          "refId": "G"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "Time 1": true,
+              "Time 2": true,
+              "Time 3": true,
+              "Time 4": true,
+              "Time 5": true,
+              "Time 6": true,
+              "Time 7": true
+            },
+            "renameByName": {
+              "destination_workload": "Model",
+              "destination_workload_namespace": "Namespace",
+              "Value #A": "2xx/s",
+              "Value #B": "4xx/s",
+              "Value #C": "5xx/s",
+              "Value #D": "Success %",
+              "Value #E": "Error %",
+              "Value #F": "P50 (ms)",
+              "Value #G": "P99 (ms)"
+            },
+            "indexByName": {
+              "destination_workload_namespace": 0,
+              "destination_workload": 1,
+              "Value #A": 2,
+              "Value #B": 3,
+              "Value #C": 4,
+              "Value #D": 5,
+              "Value #E": 6,
+              "Value #F": 7,
+              "Value #G": 8
+            }
+          }
+        }
+      ],
+      "title": "Per-Model Response Code & Reliability Summary",
+      "type": "table"
+    },
+    {
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 57
+      },
+      "id": 150,
+      "title": "Inference Cost Estimation (CPU $${cpu_cost}/core/hr + Mem $${mem_cost}/GB/hr)",
+      "type": "row"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": false
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Namespace"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 150
+              },
+              {
+                "id": "custom.filterable",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Pod / Model"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 280
+              },
+              {
+                "id": "custom.filterable",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "CPU (cores)"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "short"
+              },
+              {
+                "id": "decimals",
+                "value": 3
+              },
+              {
+                "id": "custom.width",
+                "value": 100
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Memory (bytes)"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "bytes"
+              },
+              {
+                "id": "custom.width",
+                "value": 120
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*\\$/hr.*"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "currencyUSD"
+              },
+              {
+                "id": "decimals",
+                "value": 4
+              },
+              {
+                "id": "custom.width",
+                "value": 120
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "yellow",
+                      "value": 0.05
+                    },
+                    {
+                      "color": "red",
+                      "value": 0.2
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "gradient"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*\\$/mo.*"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "currencyUSD"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              },
+              {
+                "id": "custom.width",
+                "value": 120
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "yellow",
+                      "value": 36
+                    },
+                    {
+                      "color": "red",
+                      "value": 144
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "gradient"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 10,
+        "w": 24,
+        "x": 0,
+        "y": 58
+      },
+      "id": 51,
+      "options": {
+        "cellHeight": "sm",
+        "footer": {
+          "countRows": false,
+          "fields": [
+            "CPU $/hr",
+            "Mem $/hr",
+            "Total $/hr",
+            "Total $/mo"
+          ],
+          "reducer": [
+            "sum"
+          ],
+          "show": true
+        },
+        "showHeader": true,
+        "sortBy": [
+          {
+            "desc": true,
+            "displayName": "Total $/hr"
+          }
+        ]
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by(k8s_namespace_name, k8s_pod_name)(k8s_pod_cpu_usage{k8s_namespace_name=~\"$namespace\", k8s_pod_name=~\".*predictor.*\", k8s_pod_name=~\"$model\"})",
+          "format": "table",
+          "instant": true,
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by(k8s_namespace_name, k8s_pod_name)(k8s_pod_memory_working_set_bytes{k8s_namespace_name=~\"$namespace\", k8s_pod_name=~\".*predictor.*\", k8s_pod_name=~\"$model\"})",
+          "format": "table",
+          "instant": true,
+          "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by(k8s_namespace_name, k8s_pod_name)(k8s_pod_cpu_usage{k8s_namespace_name=~\"$namespace\", k8s_pod_name=~\".*predictor.*\", k8s_pod_name=~\"$model\"}) * $cpu_cost",
+          "format": "table",
+          "instant": true,
+          "refId": "C"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by(k8s_namespace_name, k8s_pod_name)(k8s_pod_memory_working_set_bytes{k8s_namespace_name=~\"$namespace\", k8s_pod_name=~\".*predictor.*\", k8s_pod_name=~\"$model\"}) / 1073741824 * $mem_cost",
+          "format": "table",
+          "instant": true,
+          "refId": "D"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "(sum by(k8s_namespace_name, k8s_pod_name)(k8s_pod_cpu_usage{k8s_namespace_name=~\"$namespace\", k8s_pod_name=~\".*predictor.*\", k8s_pod_name=~\"$model\"}) * $cpu_cost) + (sum by(k8s_namespace_name, k8s_pod_name)(k8s_pod_memory_working_set_bytes{k8s_namespace_name=~\"$namespace\", k8s_pod_name=~\".*predictor.*\", k8s_pod_name=~\"$model\"}) / 1073741824 * $mem_cost)",
+          "format": "table",
+          "instant": true,
+          "refId": "E"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "((sum by(k8s_namespace_name, k8s_pod_name)(k8s_pod_cpu_usage{k8s_namespace_name=~\"$namespace\", k8s_pod_name=~\".*predictor.*\", k8s_pod_name=~\"$model\"}) * $cpu_cost) + (sum by(k8s_namespace_name, k8s_pod_name)(k8s_pod_memory_working_set_bytes{k8s_namespace_name=~\"$namespace\", k8s_pod_name=~\".*predictor.*\", k8s_pod_name=~\"$model\"}) / 1073741824 * $mem_cost)) * 730",
+          "format": "table",
+          "instant": true,
+          "refId": "F"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "Time 1": true,
+              "Time 2": true,
+              "Time 3": true,
+              "Time 4": true,
+              "Time 5": true,
+              "Time 6": true
+            },
+            "renameByName": {
+              "k8s_namespace_name": "Namespace",
+              "k8s_pod_name": "Pod / Model",
+              "Value #A": "CPU (cores)",
+              "Value #B": "Memory (bytes)",
+              "Value #C": "CPU $/hr",
+              "Value #D": "Mem $/hr",
+              "Value #E": "Total $/hr",
+              "Value #F": "Total $/mo"
+            },
+            "indexByName": {
+              "k8s_namespace_name": 0,
+              "k8s_pod_name": 1,
+              "Value #A": 2,
+              "Value #B": 3,
+              "Value #C": 4,
+              "Value #D": 5,
+              "Value #E": 6,
+              "Value #F": 7
+            }
+          }
+        }
+      ],
+      "title": "Cost per Model Pod (Hourly + Monthly Projection)",
+      "type": "table"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "lineWidth": 1,
+            "showPoints": "never",
+            "spanNulls": true,
+            "axisLabel": "$/hr"
+          },
+          "unit": "currencyUSD",
+          "decimals": 4
+        }
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 68
+      },
+      "id": 64,
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "max",
+            "last"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "(sum by(k8s_namespace_name, k8s_pod_name)(k8s_pod_cpu_usage{k8s_namespace_name=~\"$namespace\", k8s_pod_name=~\".*predictor.*\", k8s_pod_name=~\"$model\"}) * $cpu_cost) + (sum by(k8s_namespace_name, k8s_pod_name)(k8s_pod_memory_working_set_bytes{k8s_namespace_name=~\"$namespace\", k8s_pod_name=~\".*predictor.*\", k8s_pod_name=~\"$model\"}) / 1073741824 * $mem_cost)",
+          "legendFormat": "{{k8s_namespace_name}} / {{k8s_pod_name}}",
+          "refId": "A"
+        }
+      ],
+      "title": "Inference Cost per Model Over Time ($/hr)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 80,
+            "lineWidth": 0,
+            "showPoints": "never",
+            "stacking": {
+              "group": "A",
+              "mode": "normal"
+            },
+            "axisLabel": "$/hr"
+          },
+          "unit": "currencyUSD",
+          "decimals": 4
+        }
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 68
+      },
+      "id": 65,
+      "options": {
+        "legend": {
+          "calcs": [
+            "last"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by(k8s_namespace_name)((k8s_pod_cpu_usage{k8s_namespace_name=~\"$namespace\", k8s_pod_name=~\".*predictor.*\", k8s_pod_name=~\"$model\"}) * $cpu_cost) + sum by(k8s_namespace_name)((k8s_pod_memory_working_set_bytes{k8s_namespace_name=~\"$namespace\", k8s_pod_name=~\".*predictor.*\", k8s_pod_name=~\"$model\"}) / 1073741824 * $mem_cost)",
+          "legendFormat": "{{k8s_namespace_name}}",
+          "refId": "A"
+        }
+      ],
+      "title": "Inference Cost by Namespace Over Time ($/hr stacked)",
+      "type": "timeseries"
+    },
+    {
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 76
+      },
+      "id": 200,
+      "title": "Cost Breakdown by Namespace",
+      "type": "row"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 80,
+            "lineWidth": 0,
+            "showPoints": "never",
+            "stacking": {
+              "group": "A",
+              "mode": "normal"
+            },
+            "axisLabel": "$/day"
+          },
+          "unit": "currencyUSD",
+          "decimals": 2
+        }
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 77
+      },
+      "id": 201,
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "last"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by(k8s_namespace_name)(k8s_pod_cpu_usage{k8s_namespace_name=~\"$namespace\", k8s_pod_name=~\".*predictor.*\"}) * $cpu_cost * 24",
+          "legendFormat": "{{k8s_namespace_name}}",
+          "refId": "A"
+        }
+      ],
+      "title": "Daily CPU Cost per Namespace ($/day)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 80,
+            "lineWidth": 0,
+            "showPoints": "never",
+            "stacking": {
+              "group": "A",
+              "mode": "normal"
+            },
+            "axisLabel": "$/day"
+          },
+          "unit": "currencyUSD",
+          "decimals": 2
+        }
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 77
+      },
+      "id": 202,
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "last"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by(k8s_namespace_name)(k8s_pod_memory_working_set_bytes{k8s_namespace_name=~\"$namespace\", k8s_pod_name=~\".*predictor.*\"}) / 1073741824 * $mem_cost * 24",
+          "legendFormat": "{{k8s_namespace_name}}",
+          "refId": "A"
+        }
+      ],
+      "title": "Daily Memory Cost per Namespace ($/day)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": false,
+            "filterable": true
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Namespace"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 200
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "CPU $/day"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "currencyUSD"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "gradient"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "yellow",
+                      "value": 1
+                    },
+                    {
+                      "color": "red",
+                      "value": 5
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Mem $/day"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "currencyUSD"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "gradient"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "yellow",
+                      "value": 0.5
+                    },
+                    {
+                      "color": "red",
+                      "value": 2
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Total $/day"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "currencyUSD"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "gradient"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "yellow",
+                      "value": 2
+                    },
+                    {
+                      "color": "red",
+                      "value": 10
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Total $/mo"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "currencyUSD"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "gradient"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "yellow",
+                      "value": 50
+                    },
+                    {
+                      "color": "red",
+                      "value": 300
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 85
+      },
+      "id": 203,
+      "options": {
+        "cellHeight": "sm",
+        "footer": {
+          "countRows": false,
+          "fields": [
+            "CPU $/day",
+            "Mem $/day",
+            "Total $/day",
+            "Total $/mo"
+          ],
+          "reducer": [
+            "sum"
+          ],
+          "show": true
+        },
+        "showHeader": true,
+        "sortBy": [
+          {
+            "desc": true,
+            "displayName": "Total $/day"
+          }
+        ]
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by(k8s_namespace_name)(k8s_pod_cpu_usage{k8s_namespace_name=~\"$namespace\", k8s_pod_name=~\".*predictor.*\"}) * $cpu_cost * 24",
+          "format": "table",
+          "instant": true,
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by(k8s_namespace_name)(k8s_pod_memory_working_set_bytes{k8s_namespace_name=~\"$namespace\", k8s_pod_name=~\".*predictor.*\"}) / 1073741824 * $mem_cost * 24",
+          "format": "table",
+          "instant": true,
+          "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "(sum by(k8s_namespace_name)(k8s_pod_cpu_usage{k8s_namespace_name=~\"$namespace\", k8s_pod_name=~\".*predictor.*\"}) * $cpu_cost * 24) + (sum by(k8s_namespace_name)(k8s_pod_memory_working_set_bytes{k8s_namespace_name=~\"$namespace\", k8s_pod_name=~\".*predictor.*\"}) / 1073741824 * $mem_cost * 24)",
+          "format": "table",
+          "instant": true,
+          "refId": "C"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "((sum by(k8s_namespace_name)(k8s_pod_cpu_usage{k8s_namespace_name=~\"$namespace\", k8s_pod_name=~\".*predictor.*\"}) * $cpu_cost * 24) + (sum by(k8s_namespace_name)(k8s_pod_memory_working_set_bytes{k8s_namespace_name=~\"$namespace\", k8s_pod_name=~\".*predictor.*\"}) / 1073741824 * $mem_cost * 24)) * 30",
+          "format": "table",
+          "instant": true,
+          "refId": "D"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "Time 1": true,
+              "Time 2": true,
+              "Time 3": true,
+              "Time 4": true
+            },
+            "renameByName": {
+              "k8s_namespace_name": "Namespace",
+              "Value #A": "CPU $/day",
+              "Value #B": "Mem $/day",
+              "Value #C": "Total $/day",
+              "Value #D": "Total $/mo"
+            },
+            "indexByName": {
+              "k8s_namespace_name": 0,
+              "Value #A": 1,
+              "Value #B": 2,
+              "Value #C": 3,
+              "Value #D": 4
+            }
+          }
+        }
+      ],
+      "title": "Daily & Monthly Cost per Namespace",
+      "type": "table"
+    },
+    {
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 93
+      },
+      "id": 210,
+      "title": "Pod Resource Requests vs Usage",
+      "type": "row"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "lineWidth": 1,
+            "showPoints": "never",
+            "spanNulls": true,
+            "axisLabel": "CPU (cores)"
+          },
+          "unit": "short",
+          "decimals": 3
+        }
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 94
+      },
+      "id": 211,
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "last"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by(k8s_pod_name)(k8s_pod_cpu_usage{k8s_namespace_name=~\"$namespace\", k8s_pod_name=~\".*predictor.*\", k8s_pod_name=~\"$model\"})",
+          "legendFormat": "{{k8s_pod_name}} usage",
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by(k8s_pod_name)(kube_pod_container_resource_requests{resource=\"cpu\", namespace=~\"$namespace\", pod=~\".*predictor.*\"})",
+          "legendFormat": "{{k8s_pod_name}} request",
+          "refId": "B"
+        }
+      ],
+      "title": "CPU Requests vs Usage per Pod",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "lineWidth": 1,
+            "showPoints": "never",
+            "spanNulls": true,
+            "axisLabel": "Memory"
+          },
+          "unit": "bytes"
+        }
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 94
+      },
+      "id": 212,
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "last"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by(k8s_pod_name)(k8s_pod_memory_working_set_bytes{k8s_namespace_name=~\"$namespace\", k8s_pod_name=~\".*predictor.*\", k8s_pod_name=~\"$model\"})",
+          "legendFormat": "{{k8s_pod_name}} usage",
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by(k8s_pod_name)(kube_pod_container_resource_requests{resource=\"memory\", namespace=~\"$namespace\", pod=~\".*predictor.*\"})",
+          "legendFormat": "{{k8s_pod_name}} request",
+          "refId": "B"
+        }
+      ],
+      "title": "Memory Requests vs Usage per Pod",
+      "type": "timeseries"
+    },
+    {
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 102
+      },
+      "id": 220,
+      "title": "Pod-Level Cost Detail (Daily)",
+      "type": "row"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "lineWidth": 1,
+            "showPoints": "never",
+            "spanNulls": true,
+            "axisLabel": "$/day"
+          },
+          "unit": "currencyUSD",
+          "decimals": 3
+        }
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 103
+      },
+      "id": 221,
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "max",
+            "last"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by(k8s_namespace_name, k8s_pod_name)(k8s_pod_cpu_usage{k8s_namespace_name=~\"$namespace\", k8s_pod_name=~\".*predictor.*\", k8s_pod_name=~\"$model\"}) * $cpu_cost * 24",
+          "legendFormat": "{{k8s_namespace_name}}/{{k8s_pod_name}}",
+          "refId": "A"
+        }
+      ],
+      "title": "Daily CPU Usage Cost per Pod ($/day)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "lineWidth": 1,
+            "showPoints": "never",
+            "spanNulls": true,
+            "axisLabel": "$/day"
+          },
+          "unit": "currencyUSD",
+          "decimals": 3
+        }
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 103
+      },
+      "id": 222,
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "max",
+            "last"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by(k8s_namespace_name, k8s_pod_name)(k8s_pod_memory_working_set_bytes{k8s_namespace_name=~\"$namespace\", k8s_pod_name=~\".*predictor.*\", k8s_pod_name=~\"$model\"}) / 1073741824 * $mem_cost * 24",
+          "legendFormat": "{{k8s_namespace_name}}/{{k8s_pod_name}}",
+          "refId": "A"
+        }
+      ],
+      "title": "Daily Memory Usage Cost per Pod ($/day)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": false,
+            "filterable": true
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Namespace"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 150
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Pod"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 260
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "CPU Usage"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "short"
+              },
+              {
+                "id": "decimals",
+                "value": 3
+              },
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "CPU Req"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "short"
+              },
+              {
+                "id": "decimals",
+                "value": 3
+              },
+              {
+                "id": "custom.width",
+                "value": 80
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Mem Usage"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "bytes"
+              },
+              {
+                "id": "custom.width",
+                "value": 100
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Mem Req"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "bytes"
+              },
+              {
+                "id": "custom.width",
+                "value": 100
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "CPU $/day"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "currencyUSD"
+              },
+              {
+                "id": "decimals",
+                "value": 3
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "gradient"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "yellow",
+                      "value": 0.5
+                    },
+                    {
+                      "color": "red",
+                      "value": 2
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Mem $/day"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "currencyUSD"
+              },
+              {
+                "id": "decimals",
+                "value": 3
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "gradient"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "yellow",
+                      "value": 0.2
+                    },
+                    {
+                      "color": "red",
+                      "value": 1
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Total $/day"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "currencyUSD"
+              },
+              {
+                "id": "decimals",
+                "value": 3
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "gradient"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "yellow",
+                      "value": 1
+                    },
+                    {
+                      "color": "red",
+                      "value": 5
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Total $/mo"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "currencyUSD"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "gradient"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "yellow",
+                      "value": 30
+                    },
+                    {
+                      "color": "red",
+                      "value": 150
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 10,
+        "w": 24,
+        "x": 0,
+        "y": 111
+      },
+      "id": 223,
+      "options": {
+        "cellHeight": "sm",
+        "footer": {
+          "countRows": false,
+          "fields": [
+            "CPU $/day",
+            "Mem $/day",
+            "Total $/day",
+            "Total $/mo"
+          ],
+          "reducer": [
+            "sum"
+          ],
+          "show": true
+        },
+        "showHeader": true,
+        "sortBy": [
+          {
+            "desc": true,
+            "displayName": "Total $/day"
+          }
+        ]
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by(k8s_namespace_name, k8s_pod_name)(k8s_pod_cpu_usage{k8s_namespace_name=~\"$namespace\", k8s_pod_name=~\".*predictor.*\", k8s_pod_name=~\"$model\"})",
+          "format": "table",
+          "instant": true,
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by(k8s_namespace_name, k8s_pod_name)(kube_pod_container_resource_requests{resource=\"cpu\", namespace=~\"$namespace\", pod=~\".*predictor.*\"})",
+          "format": "table",
+          "instant": true,
+          "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by(k8s_namespace_name, k8s_pod_name)(k8s_pod_memory_working_set_bytes{k8s_namespace_name=~\"$namespace\", k8s_pod_name=~\".*predictor.*\", k8s_pod_name=~\"$model\"})",
+          "format": "table",
+          "instant": true,
+          "refId": "C"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by(k8s_namespace_name, k8s_pod_name)(kube_pod_container_resource_requests{resource=\"memory\", namespace=~\"$namespace\", pod=~\".*predictor.*\"})",
+          "format": "table",
+          "instant": true,
+          "refId": "D"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by(k8s_namespace_name, k8s_pod_name)(k8s_pod_cpu_usage{k8s_namespace_name=~\"$namespace\", k8s_pod_name=~\".*predictor.*\", k8s_pod_name=~\"$model\"}) * $cpu_cost * 24",
+          "format": "table",
+          "instant": true,
+          "refId": "E"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by(k8s_namespace_name, k8s_pod_name)(k8s_pod_memory_working_set_bytes{k8s_namespace_name=~\"$namespace\", k8s_pod_name=~\".*predictor.*\", k8s_pod_name=~\"$model\"}) / 1073741824 * $mem_cost * 24",
+          "format": "table",
+          "instant": true,
+          "refId": "F"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "(sum by(k8s_namespace_name, k8s_pod_name)(k8s_pod_cpu_usage{k8s_namespace_name=~\"$namespace\", k8s_pod_name=~\".*predictor.*\", k8s_pod_name=~\"$model\"}) * $cpu_cost * 24) + (sum by(k8s_namespace_name, k8s_pod_name)(k8s_pod_memory_working_set_bytes{k8s_namespace_name=~\"$namespace\", k8s_pod_name=~\".*predictor.*\", k8s_pod_name=~\"$model\"}) / 1073741824 * $mem_cost * 24)",
+          "format": "table",
+          "instant": true,
+          "refId": "G"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "((sum by(k8s_namespace_name, k8s_pod_name)(k8s_pod_cpu_usage{k8s_namespace_name=~\"$namespace\", k8s_pod_name=~\".*predictor.*\", k8s_pod_name=~\"$model\"}) * $cpu_cost * 24) + (sum by(k8s_namespace_name, k8s_pod_name)(k8s_pod_memory_working_set_bytes{k8s_namespace_name=~\"$namespace\", k8s_pod_name=~\".*predictor.*\", k8s_pod_name=~\"$model\"}) / 1073741824 * $mem_cost * 24)) * 30",
+          "format": "table",
+          "instant": true,
+          "refId": "H"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "Time 1": true,
+              "Time 2": true,
+              "Time 3": true,
+              "Time 4": true,
+              "Time 5": true,
+              "Time 6": true,
+              "Time 7": true,
+              "Time 8": true
+            },
+            "renameByName": {
+              "k8s_namespace_name": "Namespace",
+              "k8s_pod_name": "Pod",
+              "Value #A": "CPU Usage",
+              "Value #B": "CPU Req",
+              "Value #C": "Mem Usage",
+              "Value #D": "Mem Req",
+              "Value #E": "CPU $/day",
+              "Value #F": "Mem $/day",
+              "Value #G": "Total $/day",
+              "Value #H": "Total $/mo"
+            },
+            "indexByName": {
+              "k8s_namespace_name": 0,
+              "k8s_pod_name": 1,
+              "Value #A": 2,
+              "Value #B": 3,
+              "Value #C": 4,
+              "Value #D": 5,
+              "Value #E": 6,
+              "Value #F": 7,
+              "Value #G": 8,
+              "Value #H": 9
+            }
+          }
+        }
+      ],
+      "title": "Pod Cost Detail \u2014 Usage, Requests & Daily/Monthly Cost",
+      "type": "table"
+    }
+  ],
+  "refresh": "30s",
+  "schemaVersion": 38,
+  "tags": [
+    "ml",
+    "inference",
+    "istio",
+    "otel",
+    "cost",
+    "model-monitoring"
+  ],
+  "templating": {
+    "list": [
+      {
+        "current": {},
+        "hide": 0,
+        "includeAll": false,
+        "label": "Data Source",
+        "multi": false,
+        "name": "datasource",
+        "options": [],
+        "query": "prometheus",
+        "refresh": 1,
+        "type": "datasource"
+      },
+      {
+        "current": {},
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${datasource}"
+        },
+        "definition": "label_values(k8s_pod_cpu_usage{k8s_pod_name=~\".*predictor.*\"}, k8s_namespace_name)",
+        "hide": 0,
+        "includeAll": true,
+        "allValue": ".*",
+        "label": "Namespace",
+        "multi": true,
+        "name": "namespace",
+        "query": {
+          "query": "label_values(k8s_pod_cpu_usage{k8s_pod_name=~\".*predictor.*\"}, k8s_namespace_name)",
+          "refId": "StandardVariableQuery"
+        },
+        "refresh": 2,
+        "sort": 1,
+        "type": "query"
+      },
+      {
+        "current": {},
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${datasource}"
+        },
+        "definition": "label_values(k8s_pod_cpu_usage{k8s_namespace_name=~\"$namespace\", k8s_pod_name=~\".*predictor.*\"}, k8s_pod_name)",
+        "hide": 0,
+        "includeAll": true,
+        "allValue": ".*",
+        "label": "Model Pod",
+        "multi": true,
+        "name": "model",
+        "query": {
+          "query": "label_values(k8s_pod_cpu_usage{k8s_namespace_name=~\"$namespace\", k8s_pod_name=~\".*predictor.*\"}, k8s_pod_name)",
+          "refId": "StandardVariableQuery"
+        },
+        "refresh": 2,
+        "sort": 1,
+        "type": "query"
+      },
+      {
+        "current": {
+          "selected": true,
+          "text": "Custom",
+          "value": "custom"
+        },
+        "description": "Select cloud provider to see common machine type pricing. Select Custom to enter your own.",
+        "hide": 0,
+        "label": "Cloud Provider",
+        "name": "cloud",
+        "options": [
+          {
+            "selected": true,
+            "text": "Custom",
+            "value": "custom"
+          },
+          {
+            "selected": false,
+            "text": "AWS",
+            "value": "aws"
+          },
+          {
+            "selected": false,
+            "text": "Azure",
+            "value": "azure"
+          },
+          {
+            "selected": false,
+            "text": "GCP",
+            "value": "gcp"
+          }
+        ],
+        "query": "Custom, AWS, Azure, GCP",
+        "type": "custom"
+      },
+      {
+        "current": {
+          "selected": true,
+          "text": "custom-rate",
+          "value": "custom-rate"
+        },
+        "description": "Reference machine types. AWS: m5.xlarge=$0.192/hr(4c/16G), m5.2xlarge=$0.384/hr(8c/32G), p3.2xlarge=$3.06/hr(8c/61G/1GPU), g4dn.xlarge=$0.526/hr(4c/16G/1GPU). Azure: Standard_D4s_v3=$0.192/hr(4c/16G), Standard_D8s_v3=$0.384/hr(8c/32G), Standard_NC6s_v3=$3.06/hr(6c/112G/1GPU). GCP: n1-standard-4=$0.19/hr(4c/15G), n1-standard-8=$0.38/hr(8c/30G), n1-standard-8+T4=$1.14/hr(8c/30G/1GPU).",
+        "hide": 0,
+        "label": "Machine Type (ref)",
+        "name": "machine_type",
+        "options": [
+          {
+            "selected": true,
+            "text": "custom-rate",
+            "value": "custom-rate"
+          },
+          {
+            "selected": false,
+            "text": "AWS m5.large (2c/8G) $0.096/hr",
+            "value": "aws-m5-large"
+          },
+          {
+            "selected": false,
+            "text": "AWS m5.xlarge (4c/16G) $0.192/hr",
+            "value": "aws-m5-xlarge"
+          },
+          {
+            "selected": false,
+            "text": "AWS m5.2xlarge (8c/32G) $0.384/hr",
+            "value": "aws-m5-2xlarge"
+          },
+          {
+            "selected": false,
+            "text": "AWS m5.4xlarge (16c/64G) $0.768/hr",
+            "value": "aws-m5-4xlarge"
+          },
+          {
+            "selected": false,
+            "text": "AWS m6i.xlarge (4c/16G) $0.192/hr",
+            "value": "aws-m6i-xlarge"
+          },
+          {
+            "selected": false,
+            "text": "AWS m6i.2xlarge (8c/32G) $0.384/hr",
+            "value": "aws-m6i-2xlarge"
+          },
+          {
+            "selected": false,
+            "text": "AWS m6i.4xlarge (16c/64G) $0.768/hr",
+            "value": "aws-m6i-4xlarge"
+          },
+          {
+            "selected": false,
+            "text": "AWS m7i.xlarge (4c/16G) $0.202/hr",
+            "value": "aws-m7i-xlarge"
+          },
+          {
+            "selected": false,
+            "text": "AWS m7i.2xlarge (8c/32G) $0.403/hr",
+            "value": "aws-m7i-2xlarge"
+          },
+          {
+            "selected": false,
+            "text": "AWS c5.xlarge (4c/8G) $0.170/hr",
+            "value": "aws-c5-xlarge"
+          },
+          {
+            "selected": false,
+            "text": "AWS c5.2xlarge (8c/16G) $0.340/hr",
+            "value": "aws-c5-2xlarge"
+          },
+          {
+            "selected": false,
+            "text": "AWS c5.4xlarge (16c/32G) $0.680/hr",
+            "value": "aws-c5-4xlarge"
+          },
+          {
+            "selected": false,
+            "text": "AWS c6i.xlarge (4c/8G) $0.170/hr",
+            "value": "aws-c6i-xlarge"
+          },
+          {
+            "selected": false,
+            "text": "AWS c6i.2xlarge (8c/16G) $0.340/hr",
+            "value": "aws-c6i-2xlarge"
+          },
+          {
+            "selected": false,
+            "text": "AWS r5.xlarge (4c/32G) $0.252/hr",
+            "value": "aws-r5-xlarge"
+          },
+          {
+            "selected": false,
+            "text": "AWS r5.2xlarge (8c/64G) $0.504/hr",
+            "value": "aws-r5-2xlarge"
+          },
+          {
+            "selected": false,
+            "text": "AWS r6i.xlarge (4c/32G) $0.252/hr",
+            "value": "aws-r6i-xlarge"
+          },
+          {
+            "selected": false,
+            "text": "AWS r6i.2xlarge (8c/64G) $0.504/hr",
+            "value": "aws-r6i-2xlarge"
+          },
+          {
+            "selected": false,
+            "text": "AWS g4dn.xlarge (4c/16G/1xT4) $0.526/hr",
+            "value": "aws-g4dn-xlarge"
+          },
+          {
+            "selected": false,
+            "text": "AWS g4dn.2xlarge (8c/32G/1xT4) $0.752/hr",
+            "value": "aws-g4dn-2xlarge"
+          },
+          {
+            "selected": false,
+            "text": "AWS g5.xlarge (4c/16G/1xA10G) $1.006/hr",
+            "value": "aws-g5-xlarge"
+          },
+          {
+            "selected": false,
+            "text": "AWS g5.2xlarge (8c/32G/1xA10G) $1.212/hr",
+            "value": "aws-g5-2xlarge"
+          },
+          {
+            "selected": false,
+            "text": "AWS p3.2xlarge (8c/61G/1xV100) $3.060/hr",
+            "value": "aws-p3-2xlarge"
+          },
+          {
+            "selected": false,
+            "text": "AWS p3.8xlarge (32c/244G/4xV100) $12.24/hr",
+            "value": "aws-p3-8xlarge"
+          },
+          {
+            "selected": false,
+            "text": "AWS p4d.24xlarge (96c/1152G/8xA100) $32.77/hr",
+            "value": "aws-p4d-24xlarge"
+          },
+          {
+            "selected": false,
+            "text": "AWS p5.48xlarge (192c/2048G/8xH100) $98.32/hr",
+            "value": "aws-p5-48xlarge"
+          },
+          {
+            "selected": false,
+            "text": "AWS inf2.xlarge (4c/16G/1xInf2) $0.758/hr",
+            "value": "aws-inf2-xlarge"
+          },
+          {
+            "selected": false,
+            "text": "AWS inf2.8xlarge (32c/128G/1xInf2) $1.968/hr",
+            "value": "aws-inf2-8xlarge"
+          },
+          {
+            "selected": false,
+            "text": "Azure D2s_v3 (2c/8G) $0.096/hr",
+            "value": "az-d2s-v3"
+          },
+          {
+            "selected": false,
+            "text": "Azure D4s_v3 (4c/16G) $0.192/hr",
+            "value": "az-d4s-v3"
+          },
+          {
+            "selected": false,
+            "text": "Azure D8s_v3 (8c/32G) $0.384/hr",
+            "value": "az-d8s-v3"
+          },
+          {
+            "selected": false,
+            "text": "Azure D16s_v3 (16c/64G) $0.768/hr",
+            "value": "az-d16s-v3"
+          },
+          {
+            "selected": false,
+            "text": "Azure D4s_v5 (4c/16G) $0.192/hr",
+            "value": "az-d4s-v5"
+          },
+          {
+            "selected": false,
+            "text": "Azure D8s_v5 (8c/32G) $0.384/hr",
+            "value": "az-d8s-v5"
+          },
+          {
+            "selected": false,
+            "text": "Azure D16s_v5 (16c/64G) $0.768/hr",
+            "value": "az-d16s-v5"
+          },
+          {
+            "selected": false,
+            "text": "Azure F4s_v2 (4c/8G) $0.169/hr",
+            "value": "az-f4s-v2"
+          },
+          {
+            "selected": false,
+            "text": "Azure F8s_v2 (8c/16G) $0.338/hr",
+            "value": "az-f8s-v2"
+          },
+          {
+            "selected": false,
+            "text": "Azure F16s_v2 (16c/32G) $0.677/hr",
+            "value": "az-f16s-v2"
+          },
+          {
+            "selected": false,
+            "text": "Azure E4s_v3 (4c/32G) $0.252/hr",
+            "value": "az-e4s-v3"
+          },
+          {
+            "selected": false,
+            "text": "Azure E8s_v3 (8c/64G) $0.504/hr",
+            "value": "az-e8s-v3"
+          },
+          {
+            "selected": false,
+            "text": "Azure E16s_v3 (16c/128G) $1.008/hr",
+            "value": "az-e16s-v3"
+          },
+          {
+            "selected": false,
+            "text": "Azure NC4as_T4_v3 (4c/28G/1xT4) $0.526/hr",
+            "value": "az-nc4as-t4-v3"
+          },
+          {
+            "selected": false,
+            "text": "Azure NC8as_T4_v3 (8c/56G/1xT4) $0.752/hr",
+            "value": "az-nc8as-t4-v3"
+          },
+          {
+            "selected": false,
+            "text": "Azure NC6s_v3 (6c/112G/1xV100) $3.060/hr",
+            "value": "az-nc6s-v3"
+          },
+          {
+            "selected": false,
+            "text": "Azure NC12s_v3 (12c/224G/2xV100) $6.120/hr",
+            "value": "az-nc12s-v3"
+          },
+          {
+            "selected": false,
+            "text": "Azure NC24s_v3 (24c/448G/4xV100) $12.24/hr",
+            "value": "az-nc24s-v3"
+          },
+          {
+            "selected": false,
+            "text": "Azure NC24ads_A100 (24c/220G/1xA100) $3.673/hr",
+            "value": "az-nc24ads-a100"
+          },
+          {
+            "selected": false,
+            "text": "Azure ND96asr_v4 (96c/900G/8xA100) $27.20/hr",
+            "value": "az-nd96asr-v4"
+          },
+          {
+            "selected": false,
+            "text": "Azure ND96isr_H100_v5 (96c/1900G/8xH100) $98.32/hr",
+            "value": "az-nd96isr-h100"
+          },
+          {
+            "selected": false,
+            "text": "GCP e2-standard-2 (2c/8G) $0.067/hr",
+            "value": "gcp-e2-std-2"
+          },
+          {
+            "selected": false,
+            "text": "GCP e2-standard-4 (4c/16G) $0.134/hr",
+            "value": "gcp-e2-std-4"
+          },
+          {
+            "selected": false,
+            "text": "GCP e2-standard-8 (8c/32G) $0.268/hr",
+            "value": "gcp-e2-std-8"
+          },
+          {
+            "selected": false,
+            "text": "GCP n1-standard-4 (4c/15G) $0.190/hr",
+            "value": "gcp-n1-std-4"
+          },
+          {
+            "selected": false,
+            "text": "GCP n1-standard-8 (8c/30G) $0.380/hr",
+            "value": "gcp-n1-std-8"
+          },
+          {
+            "selected": false,
+            "text": "GCP n1-standard-16 (16c/60G) $0.760/hr",
+            "value": "gcp-n1-std-16"
+          },
+          {
+            "selected": false,
+            "text": "GCP n2-standard-4 (4c/16G) $0.194/hr",
+            "value": "gcp-n2-std-4"
+          },
+          {
+            "selected": false,
+            "text": "GCP n2-standard-8 (8c/32G) $0.388/hr",
+            "value": "gcp-n2-std-8"
+          },
+          {
+            "selected": false,
+            "text": "GCP n2-standard-16 (16c/64G) $0.776/hr",
+            "value": "gcp-n2-std-16"
+          },
+          {
+            "selected": false,
+            "text": "GCP c2-standard-4 (4c/16G) $0.209/hr",
+            "value": "gcp-c2-std-4"
+          },
+          {
+            "selected": false,
+            "text": "GCP c2-standard-8 (8c/32G) $0.418/hr",
+            "value": "gcp-c2-std-8"
+          },
+          {
+            "selected": false,
+            "text": "GCP c2-standard-16 (16c/64G) $0.836/hr",
+            "value": "gcp-c2-std-16"
+          },
+          {
+            "selected": false,
+            "text": "GCP n1-highmem-4 (4c/26G) $0.236/hr",
+            "value": "gcp-n1-highmem-4"
+          },
+          {
+            "selected": false,
+            "text": "GCP n1-highmem-8 (8c/52G) $0.473/hr",
+            "value": "gcp-n1-highmem-8"
+          },
+          {
+            "selected": false,
+            "text": "GCP n2-highmem-4 (4c/32G) $0.262/hr",
+            "value": "gcp-n2-highmem-4"
+          },
+          {
+            "selected": false,
+            "text": "GCP n2-highmem-8 (8c/64G) $0.524/hr",
+            "value": "gcp-n2-highmem-8"
+          },
+          {
+            "selected": false,
+            "text": "GCP n1-standard-4+T4 (4c/15G/1xT4) $0.540/hr",
+            "value": "gcp-n1-std-4-t4"
+          },
+          {
+            "selected": false,
+            "text": "GCP n1-standard-8+T4 (8c/30G/1xT4) $0.730/hr",
+            "value": "gcp-n1-std-8-t4"
+          },
+          {
+            "selected": false,
+            "text": "GCP n1-standard-8+V100 (8c/30G/1xV100) $2.680/hr",
+            "value": "gcp-n1-std-8-v100"
+          },
+          {
+            "selected": false,
+            "text": "GCP a2-highgpu-1g (12c/85G/1xA100) $3.673/hr",
+            "value": "gcp-a2-highgpu-1g"
+          },
+          {
+            "selected": false,
+            "text": "GCP a2-highgpu-4g (48c/340G/4xA100) $14.69/hr",
+            "value": "gcp-a2-highgpu-4g"
+          },
+          {
+            "selected": false,
+            "text": "GCP a2-highgpu-8g (96c/680G/8xA100) $29.39/hr",
+            "value": "gcp-a2-highgpu-8g"
+          },
+          {
+            "selected": false,
+            "text": "GCP a3-highgpu-8g (208c/1872G/8xH100) $98.32/hr",
+            "value": "gcp-a3-highgpu-8g"
+          },
+          {
+            "selected": false,
+            "text": "GCP g2-standard-4 (4c/16G/1xL4) $0.721/hr",
+            "value": "gcp-g2-std-4"
+          },
+          {
+            "selected": false,
+            "text": "GCP g2-standard-8 (8c/32G/1xL4) $0.911/hr",
+            "value": "gcp-g2-std-8"
+          }
+        ],
+        "query": "custom-rate, AWS m5.large (2c/8G) $0.096/hr, AWS m5.xlarge (4c/16G) $0.192/hr, AWS m5.2xlarge (8c/32G) $0.384/hr, AWS m5.4xlarge (16c/64G) $0.768/hr, AWS m6i.xlarge (4c/16G) $0.192/hr, AWS m6i.2xlarge (8c/32G) $0.384/hr, AWS m6i.4xlarge (16c/64G) $0.768/hr, AWS m7i.xlarge (4c/16G) $0.202/hr, AWS m7i.2xlarge (8c/32G) $0.403/hr, AWS c5.xlarge (4c/8G) $0.170/hr, AWS c5.2xlarge (8c/16G) $0.340/hr, AWS c5.4xlarge (16c/32G) $0.680/hr, AWS c6i.xlarge (4c/8G) $0.170/hr, AWS c6i.2xlarge (8c/16G) $0.340/hr, AWS r5.xlarge (4c/32G) $0.252/hr, AWS r5.2xlarge (8c/64G) $0.504/hr, AWS r6i.xlarge (4c/32G) $0.252/hr, AWS r6i.2xlarge (8c/64G) $0.504/hr, AWS g4dn.xlarge (4c/16G/1xT4) $0.526/hr, AWS g4dn.2xlarge (8c/32G/1xT4) $0.752/hr, AWS g5.xlarge (4c/16G/1xA10G) $1.006/hr, AWS g5.2xlarge (8c/32G/1xA10G) $1.212/hr, AWS p3.2xlarge (8c/61G/1xV100) $3.060/hr, AWS p3.8xlarge (32c/244G/4xV100) $12.24/hr, AWS p4d.24xlarge (96c/1152G/8xA100) $32.77/hr, AWS p5.48xlarge (192c/2048G/8xH100) $98.32/hr, AWS inf2.xlarge (4c/16G/1xInf2) $0.758/hr, AWS inf2.8xlarge (32c/128G/1xInf2) $1.968/hr, Azure D2s_v3 (2c/8G) $0.096/hr, Azure D4s_v3 (4c/16G) $0.192/hr, Azure D8s_v3 (8c/32G) $0.384/hr, Azure D16s_v3 (16c/64G) $0.768/hr, Azure D4s_v5 (4c/16G) $0.192/hr, Azure D8s_v5 (8c/32G) $0.384/hr, Azure D16s_v5 (16c/64G) $0.768/hr, Azure F4s_v2 (4c/8G) $0.169/hr, Azure F8s_v2 (8c/16G) $0.338/hr, Azure F16s_v2 (16c/32G) $0.677/hr, Azure E4s_v3 (4c/32G) $0.252/hr, Azure E8s_v3 (8c/64G) $0.504/hr, Azure E16s_v3 (16c/128G) $1.008/hr, Azure NC4as_T4_v3 (4c/28G/1xT4) $0.526/hr, Azure NC8as_T4_v3 (8c/56G/1xT4) $0.752/hr, Azure NC6s_v3 (6c/112G/1xV100) $3.060/hr, Azure NC12s_v3 (12c/224G/2xV100) $6.120/hr, Azure NC24s_v3 (24c/448G/4xV100) $12.24/hr, Azure NC24ads_A100 (24c/220G/1xA100) $3.673/hr, Azure ND96asr_v4 (96c/900G/8xA100) $27.20/hr, Azure ND96isr_H100_v5 (96c/1900G/8xH100) $98.32/hr, GCP e2-standard-2 (2c/8G) $0.067/hr, GCP e2-standard-4 (4c/16G) $0.134/hr, GCP e2-standard-8 (8c/32G) $0.268/hr, GCP n1-standard-4 (4c/15G) $0.190/hr, GCP n1-standard-8 (8c/30G) $0.380/hr, GCP n1-standard-16 (16c/60G) $0.760/hr, GCP n2-standard-4 (4c/16G) $0.194/hr, GCP n2-standard-8 (8c/32G) $0.388/hr, GCP n2-standard-16 (16c/64G) $0.776/hr, GCP c2-standard-4 (4c/16G) $0.209/hr, GCP c2-standard-8 (8c/32G) $0.418/hr, GCP c2-standard-16 (16c/64G) $0.836/hr, GCP n1-highmem-4 (4c/26G) $0.236/hr, GCP n1-highmem-8 (8c/52G) $0.473/hr, GCP n2-highmem-4 (4c/32G) $0.262/hr, GCP n2-highmem-8 (8c/64G) $0.524/hr, GCP n1-standard-4+T4 (4c/15G/1xT4) $0.540/hr, GCP n1-standard-8+T4 (8c/30G/1xT4) $0.730/hr, GCP n1-standard-8+V100 (8c/30G/1xV100) $2.680/hr, GCP a2-highgpu-1g (12c/85G/1xA100) $3.673/hr, GCP a2-highgpu-4g (48c/340G/4xA100) $14.69/hr, GCP a2-highgpu-8g (96c/680G/8xA100) $29.39/hr, GCP a3-highgpu-8g (208c/1872G/8xH100) $98.32/hr, GCP g2-standard-4 (4c/16G/1xL4) $0.721/hr, GCP g2-standard-8 (8c/32G/1xL4) $0.911/hr",
+        "type": "custom"
+      },
+      {
+        "current": {
+          "selected": false,
+          "text": "0.048",
+          "value": "0.048"
+        },
+        "description": "Cost per CPU core per hour in USD. Common rates: AWS m5=$0.048, Azure Dv3=$0.048, GCP n1=$0.047. GPU: AWS p3=$0.383, g4dn=$0.132. Enter your own rate.",
+        "hide": 0,
+        "label": "CPU $/core/hr",
+        "name": "cpu_cost",
+        "options": [
+          {
+            "selected": true,
+            "text": "0.048",
+            "value": "0.048"
+          }
+        ],
+        "query": "0.048",
+        "type": "textbox"
+      },
+      {
+        "current": {
+          "selected": false,
+          "text": "0.006",
+          "value": "0.006"
+        },
+        "description": "Cost per GB memory per hour in USD. Common rates: AWS=$0.006, Azure=$0.006, GCP=$0.006. Enter your own rate.",
+        "hide": 0,
+        "label": "Mem $/GB/hr",
+        "name": "mem_cost",
+        "options": [
+          {
+            "selected": true,
+            "text": "0.006",
+            "value": "0.006"
+          }
+        ],
+        "query": "0.006",
+        "type": "textbox"
+      }
+    ]
+  },
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "timepicker": {},
+  "timezone": "browser",
+  "title": "Model Inference Monitoring",
+  "uid": "model-inference-v1",
+  "version": 1
+}

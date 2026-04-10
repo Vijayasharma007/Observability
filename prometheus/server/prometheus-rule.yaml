@@ -1,0 +1,367 @@
+groups:
+
+  # ═══════════════════════════════════════════
+  # NODE ALERTS
+  # ═══════════════════════════════════════════
+  - name: node
+    rules:
+
+      - alert: NodeDown
+        expr: up{job="node-exporter"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          team: infrastructure
+        annotations:
+          summary: "🔴 Node Down: {{ $labels.instance }}"
+          description: "Node {{ $labels.instance }} is unreachable for more than 1 minute."
+
+      - alert: NodeCPUHigh
+        expr: 100 - (avg by(instance) (rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 85
+        for: 5m
+        labels:
+          severity: warning
+          team: infrastructure
+        annotations:
+          summary: "⚠️ High CPU: {{ $labels.instance }}"
+          description: "CPU usage is {{ printf \"%.1f\" $value }}% on {{ $labels.instance }} for 5 minutes."
+
+      - alert: NodeCPUCritical
+        expr: 100 - (avg by(instance) (rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 95
+        for: 2m
+        labels:
+          severity: critical
+          team: infrastructure
+        annotations:
+          summary: "🔴 Critical CPU: {{ $labels.instance }}"
+          description: "CPU usage is {{ printf \"%.1f\" $value }}% on {{ $labels.instance }}."
+
+      - alert: NodeMemoryHigh
+        expr: (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100 > 85
+        for: 5m
+        labels:
+          severity: warning
+          team: infrastructure
+        annotations:
+          summary: "⚠️ High Memory: {{ $labels.instance }}"
+          description: "Memory usage is {{ printf \"%.1f\" $value }}% on {{ $labels.instance }}."
+
+      - alert: NodeMemoryCritical
+        expr: (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100 > 95
+        for: 2m
+        labels:
+          severity: critical
+          team: infrastructure
+        annotations:
+          summary: "🔴 Critical Memory: {{ $labels.instance }}"
+          description: "Memory usage is {{ printf \"%.1f\" $value }}% on {{ $labels.instance }}."
+
+      - alert: NodeDiskHigh
+        expr: (1 - (node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"})) * 100 > 80
+        for: 5m
+        labels:
+          severity: warning
+          team: infrastructure
+        annotations:
+          summary: "⚠️ High Disk Usage: {{ $labels.instance }}"
+          description: "Disk usage is {{ printf \"%.1f\" $value }}% on {{ $labels.instance }}."
+
+      - alert: NodeDiskCritical
+        expr: (1 - (node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"})) * 100 > 90
+        for: 2m
+        labels:
+          severity: critical
+          team: infrastructure
+        annotations:
+          summary: "🔴 Critical Disk Usage: {{ $labels.instance }}"
+          description: "Disk usage is {{ printf \"%.1f\" $value }}% on {{ $labels.instance }}."
+
+      - alert: NodeDiskWillFillIn24h
+        expr: predict_linear(node_filesystem_avail_bytes{mountpoint="/"}[6h], 24 * 3600) < 0
+        for: 5m
+        labels:
+          severity: critical
+          team: infrastructure
+        annotations:
+          summary: "🔴 Disk Will Fill in 24h: {{ $labels.instance }}"
+          description: "Disk on {{ $labels.instance }} is predicted to fill up within 24 hours."
+
+      - alert: NodeHighLoadAverage
+        expr: node_load15 / count by(instance) (node_cpu_seconds_total{mode="idle"}) > 2
+        for: 10m
+        labels:
+          severity: warning
+          team: infrastructure
+        annotations:
+          summary: "⚠️ High Load Average: {{ $labels.instance }}"
+          description: "15-minute load average is {{ printf \"%.2f\" $value }} on {{ $labels.instance }}."
+
+      - alert: NodeNetworkReceiveErrors
+        expr: rate(node_network_receive_errs_total[5m]) > 10
+        for: 5m
+        labels:
+          severity: warning
+          team: infrastructure
+        annotations:
+          summary: "⚠️ Network Receive Errors: {{ $labels.instance }}"
+          description: "Network interface {{ $labels.device }} has {{ printf \"%.0f\" $value }} receive errors/s."
+
+      - alert: NodeClockSkew
+        expr: abs(node_timex_offset_seconds) > 0.05
+        for: 5m
+        labels:
+          severity: warning
+          team: infrastructure
+        annotations:
+          summary: "⚠️ Clock Skew: {{ $labels.instance }}"
+          description: "Clock on {{ $labels.instance }} is skewed by {{ printf \"%.4f\" $value }} seconds."
+
+  # ═══════════════════════════════════════════
+  # POD ALERTS
+  # ═══════════════════════════════════════════
+  - name: pod
+    rules:
+
+      - alert: PodCrashLooping
+        expr: rate(kube_pod_container_status_restarts_total[15m]) * 60 * 15 > 3
+        for: 5m
+        labels:
+          severity: critical
+          team: platform
+        annotations:
+          summary: "🔴 CrashLooping: {{ $labels.pod }}"
+          description: "Pod {{ $labels.namespace }}/{{ $labels.pod }} restarted {{ printf \"%.0f\" $value }} times in last 15 minutes."
+
+      - alert: PodNotReady
+        expr: kube_pod_status_ready{condition="true"} == 0
+        for: 5m
+        labels:
+          severity: critical
+          team: platform
+        annotations:
+          summary: "🔴 Pod Not Ready: {{ $labels.pod }}"
+          description: "Pod {{ $labels.namespace }}/{{ $labels.pod }} has been not ready for more than 5 minutes."
+
+      - alert: PodFailed
+        expr: kube_pod_status_phase{phase="Failed"} == 1
+        for: 1m
+        labels:
+          severity: critical
+          team: platform
+        annotations:
+          summary: "🔴 Pod Failed: {{ $labels.pod }}"
+          description: "Pod {{ $labels.namespace }}/{{ $labels.pod }} is in Failed state."
+
+      - alert: PodPendingTooLong
+        expr: kube_pod_status_phase{phase="Pending"} == 1
+        for: 10m
+        labels:
+          severity: warning
+          team: platform
+        annotations:
+          summary: "⚠️ Pod Pending: {{ $labels.pod }}"
+          description: "Pod {{ $labels.namespace }}/{{ $labels.pod }} has been Pending for more than 10 minutes."
+
+      - alert: PodHighRestartCount
+        expr: increase(kube_pod_container_status_restarts_total[1h]) > 5
+        for: 1m
+        labels:
+          severity: warning
+          team: platform
+        annotations:
+          summary: "⚠️ High Restart Count: {{ $labels.pod }}"
+          description: "Pod {{ $labels.namespace }}/{{ $labels.pod }} restarted {{ printf \"%.0f\" $value }} times in the last hour."
+
+      - alert: PodImagePullBackOff
+        expr: kube_pod_container_status_waiting_reason{reason=~"ImagePullBackOff|ErrImagePull"} == 1
+        for: 2m
+        labels:
+          severity: critical
+          team: platform
+        annotations:
+          summary: "🔴 ImagePullBackOff: {{ $labels.pod }}"
+          description: "Pod {{ $labels.namespace }}/{{ $labels.pod }} cannot pull image for container {{ $labels.container }}."
+
+      - alert: PodOOMKilled
+        expr: increase(kube_pod_container_status_last_terminated_reason{reason="OOMKilled"}[10m]) > 0
+        for: 0m
+        labels:
+          severity: critical
+          team: platform
+        annotations:
+          summary: "🔴 OOMKilled: {{ $labels.pod }}"
+          description: "Container {{ $labels.container }} in {{ $labels.namespace }}/{{ $labels.pod }} was OOM Killed."
+
+      - alert: ContainerMemoryNearLimit
+        expr: (container_memory_working_set_bytes{container!=""} / container_spec_memory_limit_bytes{container!=""}) * 100 > 85
+        for: 5m
+        labels:
+          severity: warning
+          team: platform
+        annotations:
+          summary: "⚠️ Container Memory Near Limit: {{ $labels.container }}"
+          description: "Container {{ $labels.container }} in {{ $labels.namespace }}/{{ $labels.pod }} is using {{ printf \"%.1f\" $value }}% of its memory limit."
+
+      - alert: ContainerCPUNearLimit
+        expr: (rate(container_cpu_usage_seconds_total{container!=""}[5m]) / container_spec_cpu_quota{container!=""} * container_spec_cpu_period{container!=""}) * 100 > 85
+        for: 5m
+        labels:
+          severity: warning
+          team: platform
+        annotations:
+          summary: "⚠️ Container CPU Near Limit: {{ $labels.container }}"
+          description: "Container {{ $labels.container }} in {{ $labels.namespace }}/{{ $labels.pod }} is using {{ printf \"%.1f\" $value }}% of its CPU limit."
+
+  # ═══════════════════════════════════════════
+  # DEPLOYMENT ALERTS
+  # ═══════════════════════════════════════════
+  - name: deployment
+    rules:
+
+      - alert: DeploymentReplicasMismatch
+        expr: kube_deployment_spec_replicas != kube_deployment_status_available_replicas
+        for: 5m
+        labels:
+          severity: critical
+          team: platform
+        annotations:
+          summary: "🔴 Replicas Mismatch: {{ $labels.deployment }}"
+          description: "Deployment {{ $labels.namespace }}/{{ $labels.deployment }} has {{ $value }} available replicas, expected more."
+
+      - alert: DeploymentRolloutStuck
+        expr: kube_deployment_status_condition{condition="Progressing", status="false"} == 1
+        for: 10m
+        labels:
+          severity: critical
+          team: platform
+        annotations:
+          summary: "🔴 Rollout Stuck: {{ $labels.deployment }}"
+          description: "Deployment {{ $labels.namespace }}/{{ $labels.deployment }} rollout is stuck for more than 10 minutes."
+
+      - alert: DeploymentZeroReplicas
+        expr: kube_deployment_status_available_replicas == 0
+        for: 1m
+        labels:
+          severity: critical
+          team: platform
+        annotations:
+          summary: "🔴 Zero Replicas: {{ $labels.deployment }}"
+          description: "Deployment {{ $labels.namespace }}/{{ $labels.deployment }} has 0 available replicas."
+
+  # ═══════════════════════════════════════════
+  # NODE KUBERNETES ALERTS
+  # ═══════════════════════════════════════════
+  - name: kubernetes-node
+    rules:
+
+      - alert: KubernetesNodeNotReady
+        expr: kube_node_status_condition{condition="Ready", status="true"} == 0
+        for: 5m
+        labels:
+          severity: critical
+          team: infrastructure
+        annotations:
+          summary: "🔴 K8s Node Not Ready: {{ $labels.node }}"
+          description: "Kubernetes node {{ $labels.node }} has been NotReady for more than 5 minutes."
+
+      - alert: KubernetesNodeMemoryPressure
+        expr: kube_node_status_condition{condition="MemoryPressure", status="true"} == 1
+        for: 2m
+        labels:
+          severity: critical
+          team: infrastructure
+        annotations:
+          summary: "🔴 Node Memory Pressure: {{ $labels.node }}"
+          description: "Node {{ $labels.node }} is under memory pressure."
+
+      - alert: KubernetesNodeDiskPressure
+        expr: kube_node_status_condition{condition="DiskPressure", status="true"} == 1
+        for: 2m
+        labels:
+          severity: critical
+          team: infrastructure
+        annotations:
+          summary: "🔴 Node Disk Pressure: {{ $labels.node }}"
+          description: "Node {{ $labels.node }} is under disk pressure."
+
+      - alert: KubernetesNodePIDPressure
+        expr: kube_node_status_condition{condition="PIDPressure", status="true"} == 1
+        for: 2m
+        labels:
+          severity: critical
+          team: infrastructure
+        annotations:
+          summary: "🔴 Node PID Pressure: {{ $labels.node }}"
+          description: "Node {{ $labels.node }} is under PID pressure — too many processes."
+
+  # ═══════════════════════════════════════════
+  # PERSISTENT VOLUME ALERTS
+  # ═══════════════════════════════════════════
+  - name: storage
+    rules:
+
+      - alert: PVCPending
+        expr: kube_persistentvolumeclaim_status_phase{phase="Pending"} == 1
+        for: 5m
+        labels:
+          severity: critical
+          team: infrastructure
+        annotations:
+          summary: "🔴 PVC Pending: {{ $labels.persistentvolumeclaim }}"
+          description: "PVC {{ $labels.namespace }}/{{ $labels.persistentvolumeclaim }} has been Pending for more than 5 minutes."
+
+      - alert: PVCDiskUsageHigh
+        expr: kubelet_volume_stats_used_bytes / kubelet_volume_stats_capacity_bytes * 100 > 85
+        for: 5m
+        labels:
+          severity: warning
+          team: infrastructure
+        annotations:
+          summary: "⚠️ PVC Disk High: {{ $labels.persistentvolumeclaim }}"
+          description: "PVC {{ $labels.namespace }}/{{ $labels.persistentvolumeclaim }} is {{ printf \"%.1f\" $value }}% full."
+
+      - alert: PVCDiskUsageCritical
+        expr: kubelet_volume_stats_used_bytes / kubelet_volume_stats_capacity_bytes * 100 > 95
+        for: 2m
+        labels:
+          severity: critical
+          team: infrastructure
+        annotations:
+          summary: "🔴 PVC Disk Critical: {{ $labels.persistentvolumeclaim }}"
+          description: "PVC {{ $labels.namespace }}/{{ $labels.persistentvolumeclaim }} is {{ printf \"%.1f\" $value }}% full."
+
+  # ═══════════════════════════════════════════
+  # PROMETHEUS SELF MONITORING
+  # ═══════════════════════════════════════════
+  - name: prometheus
+    rules:
+
+      - alert: PrometheusTargetDown
+        expr: up == 0
+        for: 5m
+        labels:
+          severity: critical
+          team: infrastructure
+        annotations:
+          summary: "🔴 Scrape Target Down: {{ $labels.instance }}"
+          description: "Prometheus cannot scrape {{ $labels.job }}/{{ $labels.instance }} for more than 5 minutes."
+
+      - alert: PrometheusConfigReloadFailed
+        expr: prometheus_config_last_reload_successful == 0
+        for: 5m
+        labels:
+          severity: critical
+          team: infrastructure
+        annotations:
+          summary: "🔴 Prometheus Config Reload Failed"
+          description: "Prometheus failed to reload its configuration."
+
+      - alert: AlertmanagerDown
+        expr: up{job="alertmanager"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          team: infrastructure
+        annotations:
+          summary: "🔴 Alertmanager Down"
+          description: "Alertmanager is unreachable — alerts will NOT be delivered."
