@@ -15,17 +15,17 @@ replicaCount: 2
 
 presets:
   clusterMetrics:
-    enabled: false
+    enabled: true          # Collects k8s_node_condition_ready, k8s_deployment_*, k8s_pod_phase, etc.
 
   hostMetrics:
-    enabled: true
-  
-  kubeletMetrics:
-    enabled: true
+    enabled: false         # WRONG on Deployment — only sees 1 node. Agents (DaemonSet) collect this.
 
-# What it does: Preset that adds k8s_cluster receiver (cluster-level metrics like node conditions, allocatable resources)
-# Why we use it: false = we disable it on gateway (agents or central scraper can collect it)
-# Purpose: Avoid duplicate metrics and unnecessary load on gateway (which should focus on receiving/exporting)
+  kubeletMetrics:
+    enabled: false         # WRONG on Deployment — only sees 1 node. Agents (DaemonSet) collect this.
+
+# clusterMetrics runs k8s_cluster receiver (cluster-wide metrics via K8s API)
+# It uses leader election so only 1 replica scrapes at a time — safe with replicaCount: 2
+# hostMetrics/kubeletMetrics MUST be on agents (DaemonSet) to cover all nodes
 
 image:
   repository: otel/opentelemetry-collector-contrib
@@ -168,7 +168,7 @@ config:
     extensions: [health_check]
     pipelines:
       metrics:
-        receivers: [otlp]
+        receivers: [otlp, k8s_cluster]
         processors: [memory_limiter, resourcedetection, batch]
         exporters: [prometheusremotewrite, debug]
       logs:

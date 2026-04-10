@@ -2,6 +2,16 @@ nameOverride: otel-gateway-prod
 mode: deployment
 replicaCount: 2
 
+presets:
+  clusterMetrics:
+    enabled: true          # Cluster-wide metrics (k8s_node_condition, k8s_deployment_*, k8s_pod_phase, etc.)
+
+  hostMetrics:
+    enabled: false         # Must be on agents (DaemonSet), not gateway
+
+  kubeletMetrics:
+    enabled: false         # Must be on agents (DaemonSet), not gateway
+
 image:
   repository: otel/opentelemetry-collector-contrib
   tag: "0.146.0"
@@ -134,7 +144,7 @@ config:
     extensions: [health_check]
     pipelines:
       metrics:
-        receivers: [otlp]
+        receivers: [otlp, k8s_cluster]
         processors: [memory_limiter, resourcedetection, batch]
         exporters: [prometheusremotewrite, debug]
 

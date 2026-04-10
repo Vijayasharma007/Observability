@@ -4,13 +4,13 @@ replicaCount: 1
  
 presets:
   clusterMetrics:
-    enabled: true
-    
+    enabled: true          # Cluster-wide metrics (k8s_node_condition, k8s_deployment_*, k8s_pod_phase, etc.)
+
   hostMetrics:
-    enabled: true
-  
+    enabled: false         # Must be on agents (DaemonSet), not gateway (Deployment)
+
   kubeletMetrics:
-    enabled: true
+    enabled: false         # Must be on agents (DaemonSet), not gateway (Deployment)
 
 image:
   repository: otel/opentelemetry-collector-contrib
@@ -130,7 +130,7 @@ config:
     extensions: [health_check, basicauth/prometheus]
     pipelines:
       metrics:
-        receivers: [otlp]
+        receivers: [otlp, k8s_cluster]
         processors: [memory_limiter, resourcedetection, batch]
         exporters: [prometheusremotewrite, debug]
  
