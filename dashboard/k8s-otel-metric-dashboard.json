@@ -9,56 +9,16 @@
     }
   ],
   "__requires": [
-    {
-      "type": "grafana",
-      "id": "grafana",
-      "name": "Grafana",
-      "version": "10.0.0"
-    },
-    {
-      "type": "datasource",
-      "id": "prometheus",
-      "name": "Prometheus",
-      "version": "1.0.0"
-    },
-    {
-      "type": "panel",
-      "id": "stat",
-      "name": "Stat",
-      "version": ""
-    },
-    {
-      "type": "panel",
-      "id": "timeseries",
-      "name": "Time series",
-      "version": ""
-    },
-    {
-      "type": "panel",
-      "id": "table",
-      "name": "Table",
-      "version": ""
-    },
-    {
-      "type": "panel",
-      "id": "gauge",
-      "name": "Gauge",
-      "version": ""
-    },
-    {
-      "type": "panel",
-      "id": "bargauge",
-      "name": "Bar gauge",
-      "version": ""
-    },
-    {
-      "type": "panel",
-      "id": "piechart",
-      "name": "Pie chart",
-      "version": ""
-    }
+    { "type": "grafana", "id": "grafana", "name": "Grafana", "version": "10.0.0" },
+    { "type": "datasource", "id": "prometheus", "name": "Prometheus", "version": "1.0.0" },
+    { "type": "panel", "id": "stat", "name": "Stat", "version": "" },
+    { "type": "panel", "id": "timeseries", "name": "Time series", "version": "" },
+    { "type": "panel", "id": "table", "name": "Table", "version": "" },
+    { "type": "panel", "id": "gauge", "name": "Gauge", "version": "" },
+    { "type": "panel", "id": "bargauge", "name": "Bar gauge", "version": "" },
+    { "type": "panel", "id": "piechart", "name": "Pie chart", "version": "" }
   ],
-  "description": "K8s cluster — OTel complete. All metrics verified live. Nodes, pods, deployments, statefulsets, daemonsets, HPA, jobs, network, disk, filesystem.",
+  "description": "K8s + VM Host Metrics via OpenTelemetry. Covers: cluster overview (k8s_cluster receiver), node/pod metrics (kubeletstats receiver), VM host CPU/memory/disk/network (hostmetrics receiver).",
   "editable": true,
   "graphTooltip": 1,
   "id": null,
@@ -66,2979 +26,886 @@
     {
       "id": 1,
       "type": "row",
-      "title": "Cluster overview",
+      "title": "Cluster Overview (k8s_cluster receiver)",
       "collapsed": false,
-      "gridPos": {
-        "h": 1,
-        "w": 24,
-        "x": 0,
-        "y": 0
-      }
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 0 }
     },
     {
       "id": 2,
       "type": "stat",
-      "title": "Nodes ready",
-      "gridPos": {
-        "h": 4,
-        "w": 4,
-        "x": 0,
-        "y": 1
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
-      },
+      "title": "Nodes Ready",
+      "gridPos": { "h": 4, "w": 4, "x": 0, "y": 1 },
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
       "fieldConfig": {
         "defaults": {
-          "color": {
-            "mode": "thresholds"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "red",
-                "value": null
-              },
-              {
-                "color": "green",
-                "value": 1
-              }
-            ]
-          },
-          "unit": "short",
-          "decimals": 0,
-          "mappings": []
+          "color": { "mode": "thresholds" },
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "red", "value": null }, { "color": "green", "value": 1 }] }
         }
       },
-      "options": {
-        "colorMode": "background",
-        "graphMode": "none",
-        "justifyMode": "center",
-        "textMode": "auto",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        }
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "expr": "count(k8s_node_condition_ready == 1) or vector(0)",
-          "legendFormat": "",
-          "refId": "A",
-          "instant": true
-        }
-      ]
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background" },
+      "targets": [{ "expr": "count(k8s_node_condition_ready == 1) or vector(0)", "legendFormat": "Ready" }]
     },
     {
       "id": 3,
       "type": "stat",
-      "title": "Nodes total",
-      "gridPos": {
-        "h": 4,
-        "w": 4,
-        "x": 4,
-        "y": 1
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
-      },
+      "title": "Total Nodes",
+      "gridPos": { "h": 4, "w": 4, "x": 4, "y": 1 },
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
       "fieldConfig": {
         "defaults": {
-          "color": {
-            "mode": "thresholds"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              }
-            ]
-          },
-          "unit": "short",
-          "decimals": 0,
-          "mappings": []
+          "color": { "mode": "thresholds" },
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "blue", "value": null }] }
         }
       },
-      "options": {
-        "colorMode": "background",
-        "graphMode": "none",
-        "justifyMode": "center",
-        "textMode": "auto",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        }
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "expr": "count(k8s_node_condition_ready >= 0) or vector(0)",
-          "legendFormat": "",
-          "refId": "A",
-          "instant": true
-        }
-      ]
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background" },
+      "targets": [{ "expr": "count(k8s_node_condition_ready >= 0) or vector(0)", "legendFormat": "Total" }]
     },
     {
       "id": 4,
       "type": "stat",
-      "title": "Pods running",
-      "gridPos": {
-        "h": 4,
-        "w": 4,
-        "x": 8,
-        "y": 1
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
-      },
+      "title": "Pods Running",
+      "gridPos": { "h": 4, "w": 4, "x": 8, "y": 1 },
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
       "fieldConfig": {
         "defaults": {
-          "color": {
-            "mode": "thresholds"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              }
-            ]
-          },
-          "unit": "short",
-          "decimals": 0,
-          "mappings": []
+          "color": { "mode": "thresholds" },
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }] }
         }
       },
-      "options": {
-        "colorMode": "background",
-        "graphMode": "none",
-        "justifyMode": "center",
-        "textMode": "auto",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        }
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "expr": "count(k8s_pod_phase == 2) or vector(0)",
-          "legendFormat": "",
-          "refId": "A",
-          "instant": true
-        }
-      ]
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background" },
+      "targets": [{ "expr": "count(k8s_pod_phase == 2) or vector(0)", "legendFormat": "Running" }]
     },
     {
       "id": 5,
       "type": "stat",
-      "title": "Pods pending",
-      "gridPos": {
-        "h": 4,
-        "w": 4,
-        "x": 12,
-        "y": 1
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
-      },
+      "title": "Pods Pending",
+      "gridPos": { "h": 4, "w": 4, "x": 12, "y": 1 },
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
       "fieldConfig": {
         "defaults": {
-          "color": {
-            "mode": "thresholds"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              },
-              {
-                "color": "yellow",
-                "value": 1
-              },
-              {
-                "color": "red",
-                "value": 5
-              }
-            ]
-          },
-          "unit": "short",
-          "decimals": 0,
-          "mappings": []
+          "color": { "mode": "thresholds" },
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "yellow", "value": null }, { "color": "red", "value": 5 }] }
         }
       },
-      "options": {
-        "colorMode": "background",
-        "graphMode": "none",
-        "justifyMode": "center",
-        "textMode": "auto",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        }
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "expr": "count(k8s_pod_phase == 1) or vector(0)",
-          "legendFormat": "",
-          "refId": "A",
-          "instant": true
-        }
-      ]
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background" },
+      "targets": [{ "expr": "count(k8s_pod_phase == 1) or vector(0)", "legendFormat": "Pending" }]
     },
     {
       "id": 6,
       "type": "stat",
-      "title": "Pods failed",
-      "gridPos": {
-        "h": 4,
-        "w": 4,
-        "x": 16,
-        "y": 1
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
-      },
+      "title": "Pods Failed",
+      "gridPos": { "h": 4, "w": 4, "x": 16, "y": 1 },
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
       "fieldConfig": {
         "defaults": {
-          "color": {
-            "mode": "thresholds"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              },
-              {
-                "color": "red",
-                "value": 1
-              }
-            ]
-          },
-          "unit": "short",
-          "decimals": 0,
-          "mappings": []
+          "color": { "mode": "thresholds" },
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "red", "value": 1 }] }
         }
       },
-      "options": {
-        "colorMode": "background",
-        "graphMode": "none",
-        "justifyMode": "center",
-        "textMode": "auto",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        }
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "expr": "count(k8s_pod_phase == 4) or vector(0)",
-          "legendFormat": "",
-          "refId": "A",
-          "instant": true
-        }
-      ]
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background" },
+      "targets": [{ "expr": "count(k8s_pod_phase == 4) or vector(0)", "legendFormat": "Failed" }]
     },
     {
       "id": 7,
       "type": "stat",
-      "title": "Namespaces",
-      "gridPos": {
-        "h": 4,
-        "w": 4,
-        "x": 20,
-        "y": 1
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
-      },
+      "title": "Namespaces Active",
+      "gridPos": { "h": 4, "w": 4, "x": 20, "y": 1 },
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
       "fieldConfig": {
         "defaults": {
-          "color": {
-            "mode": "thresholds"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              }
-            ]
-          },
-          "unit": "short",
-          "decimals": 0,
-          "mappings": []
+          "color": { "mode": "thresholds" },
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "blue", "value": null }] }
         }
       },
-      "options": {
-        "colorMode": "background",
-        "graphMode": "none",
-        "justifyMode": "center",
-        "textMode": "auto",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        }
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "expr": "count(k8s_namespace_phase == 1) or vector(0)",
-          "legendFormat": "",
-          "refId": "A",
-          "instant": true
-        }
-      ]
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background" },
+      "targets": [{ "expr": "count(k8s_namespace_phase == 1) or vector(0)", "legendFormat": "Active" }]
     },
     {
       "id": 8,
       "type": "stat",
       "title": "Deployments",
-      "gridPos": {
-        "h": 4,
-        "w": 4,
-        "x": 0,
-        "y": 5
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
-      },
+      "gridPos": { "h": 4, "w": 4, "x": 0, "y": 5 },
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
       "fieldConfig": {
         "defaults": {
-          "color": {
-            "mode": "thresholds"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              }
-            ]
-          },
-          "unit": "short",
-          "decimals": 0,
-          "mappings": []
+          "color": { "mode": "thresholds" },
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "blue", "value": null }] }
         }
       },
-      "options": {
-        "colorMode": "background",
-        "graphMode": "none",
-        "justifyMode": "center",
-        "textMode": "auto",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        }
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "expr": "count(k8s_deployment_desired >= 0) or vector(0)",
-          "legendFormat": "",
-          "refId": "A",
-          "instant": true
-        }
-      ]
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background" },
+      "targets": [{ "expr": "count(k8s_deployment_desired >= 0) or vector(0)", "legendFormat": "Total" }]
     },
     {
       "id": 9,
       "type": "stat",
-      "title": "Deployments degraded",
-      "gridPos": {
-        "h": 4,
-        "w": 4,
-        "x": 4,
-        "y": 5
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
-      },
+      "title": "Deployments Unhealthy",
+      "gridPos": { "h": 4, "w": 4, "x": 4, "y": 5 },
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
       "fieldConfig": {
         "defaults": {
-          "color": {
-            "mode": "thresholds"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              },
-              {
-                "color": "red",
-                "value": 1
-              }
-            ]
-          },
-          "unit": "short",
-          "decimals": 0,
-          "mappings": []
+          "color": { "mode": "thresholds" },
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "red", "value": 1 }] }
         }
       },
-      "options": {
-        "colorMode": "background",
-        "graphMode": "none",
-        "justifyMode": "center",
-        "textMode": "auto",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        }
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "expr": "count(k8s_deployment_available < k8s_deployment_desired) or vector(0)",
-          "legendFormat": "",
-          "refId": "A",
-          "instant": true
-        }
-      ]
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background" },
+      "targets": [{ "expr": "count(k8s_deployment_available < k8s_deployment_desired) or vector(0)", "legendFormat": "Unhealthy" }]
     },
     {
       "id": 10,
       "type": "stat",
       "title": "StatefulSets",
-      "gridPos": {
-        "h": 4,
-        "w": 4,
-        "x": 8,
-        "y": 5
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
-      },
+      "gridPos": { "h": 4, "w": 4, "x": 8, "y": 5 },
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
       "fieldConfig": {
         "defaults": {
-          "color": {
-            "mode": "thresholds"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              }
-            ]
-          },
-          "unit": "short",
-          "decimals": 0,
-          "mappings": []
+          "color": { "mode": "thresholds" },
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "purple", "value": null }] }
         }
       },
-      "options": {
-        "colorMode": "background",
-        "graphMode": "none",
-        "justifyMode": "center",
-        "textMode": "auto",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        }
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "expr": "count(k8s_statefulset_desired_pods >= 0) or vector(0)",
-          "legendFormat": "",
-          "refId": "A",
-          "instant": true
-        }
-      ]
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background" },
+      "targets": [{ "expr": "count(k8s_statefulset_desired_pods >= 0) or vector(0)", "legendFormat": "Total" }]
     },
     {
       "id": 11,
       "type": "stat",
       "title": "DaemonSets",
-      "gridPos": {
-        "h": 4,
-        "w": 4,
-        "x": 12,
-        "y": 5
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
-      },
+      "gridPos": { "h": 4, "w": 4, "x": 12, "y": 5 },
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
       "fieldConfig": {
         "defaults": {
-          "color": {
-            "mode": "thresholds"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              }
-            ]
-          },
-          "unit": "short",
-          "decimals": 0,
-          "mappings": []
+          "color": { "mode": "thresholds" },
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "purple", "value": null }] }
         }
       },
-      "options": {
-        "colorMode": "background",
-        "graphMode": "none",
-        "justifyMode": "center",
-        "textMode": "auto",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        }
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "expr": "count(k8s_daemonset_desired_scheduled_nodes >= 0) or vector(0)",
-          "legendFormat": "",
-          "refId": "A",
-          "instant": true
-        }
-      ]
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background" },
+      "targets": [{ "expr": "count(k8s_daemonset_desired_scheduled_nodes >= 0) or vector(0)", "legendFormat": "Total" }]
     },
     {
       "id": 12,
       "type": "stat",
-      "title": "Jobs active",
-      "gridPos": {
-        "h": 4,
-        "w": 4,
-        "x": 16,
-        "y": 5
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
-      },
+      "title": "Jobs Active",
+      "gridPos": { "h": 4, "w": 4, "x": 16, "y": 5 },
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
       "fieldConfig": {
         "defaults": {
-          "color": {
-            "mode": "thresholds"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              }
-            ]
-          },
-          "unit": "short",
-          "decimals": 0,
-          "mappings": []
+          "color": { "mode": "thresholds" },
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "blue", "value": null }] }
         }
       },
-      "options": {
-        "colorMode": "background",
-        "graphMode": "none",
-        "justifyMode": "center",
-        "textMode": "auto",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        }
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "expr": "sum(k8s_job_active_pods) or vector(0)",
-          "legendFormat": "",
-          "refId": "A",
-          "instant": true
-        }
-      ]
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background" },
+      "targets": [{ "expr": "sum(k8s_job_active_pods) or vector(0)", "legendFormat": "Active" }]
     },
     {
       "id": 13,
       "type": "stat",
-      "title": "Jobs failed",
-      "gridPos": {
-        "h": 4,
-        "w": 4,
-        "x": 20,
-        "y": 5
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
-      },
+      "title": "Jobs Failed",
+      "gridPos": { "h": 4, "w": 4, "x": 20, "y": 5 },
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
       "fieldConfig": {
         "defaults": {
-          "color": {
-            "mode": "thresholds"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              },
-              {
-                "color": "red",
-                "value": 1
-              }
-            ]
-          },
-          "unit": "short",
-          "decimals": 0,
-          "mappings": []
+          "color": { "mode": "thresholds" },
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "red", "value": 1 }] }
         }
       },
-      "options": {
-        "colorMode": "background",
-        "graphMode": "none",
-        "justifyMode": "center",
-        "textMode": "auto",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        }
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "expr": "sum(k8s_job_failed_pods) or vector(0)",
-          "legendFormat": "",
-          "refId": "A",
-          "instant": true
-        }
-      ]
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background" },
+      "targets": [{ "expr": "sum(k8s_job_failed_pods) or vector(0)", "legendFormat": "Failed" }]
     },
     {
       "id": 14,
       "type": "stat",
-      "title": "Cluster CPU (cores)",
-      "gridPos": {
-        "h": 4,
-        "w": 4,
-        "x": 0,
-        "y": 9
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
-      },
+      "title": "Container Restarts (1h)",
+      "gridPos": { "h": 4, "w": 4, "x": 0, "y": 9 },
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
       "fieldConfig": {
         "defaults": {
-          "color": {
-            "mode": "thresholds"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              },
-              {
-                "color": "yellow",
-                "value": 10
-              },
-              {
-                "color": "red",
-                "value": 20
-              }
-            ]
-          },
-          "unit": "short",
-          "decimals": 2,
-          "mappings": []
+          "color": { "mode": "thresholds" },
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "orange", "value": 5 }, { "color": "red", "value": 20 }] }
         }
       },
-      "options": {
-        "colorMode": "background",
-        "graphMode": "area",
-        "justifyMode": "center",
-        "textMode": "auto",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        }
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "expr": "round(sum(k8s_node_cpu_usage), 0.01)",
-          "legendFormat": "",
-          "refId": "A",
-          "instant": true
-        }
-      ]
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background" },
+      "targets": [{ "expr": "round(sum(increase(k8s_container_restarts[1h])) or vector(0), 1)", "legendFormat": "Restarts" }]
     },
     {
       "id": 15,
       "type": "stat",
-      "title": "Cluster memory used",
-      "gridPos": {
-        "h": 4,
-        "w": 4,
-        "x": 4,
-        "y": 9
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
-      },
+      "title": "Total Node CPU (kubeletstats)",
+      "gridPos": { "h": 4, "w": 4, "x": 4, "y": 9 },
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
       "fieldConfig": {
         "defaults": {
-          "color": {
-            "mode": "thresholds"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              }
-            ]
-          },
-          "unit": "bytes",
-          "decimals": 0,
-          "mappings": []
+          "unit": "short",
+          "color": { "mode": "thresholds" },
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "orange", "value": 4 }, { "color": "red", "value": 8 }] }
         }
       },
-      "options": {
-        "colorMode": "background",
-        "graphMode": "area",
-        "justifyMode": "center",
-        "textMode": "auto",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        }
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "expr": "sum(k8s_node_memory_usage_bytes)",
-          "legendFormat": "",
-          "refId": "A",
-          "instant": true
-        }
-      ]
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background" },
+      "targets": [{ "expr": "round(sum(k8s_node_cpu_usage), 0.01)", "legendFormat": "CPU cores" }]
     },
     {
       "id": 16,
       "type": "stat",
-      "title": "Cluster memory avail",
-      "gridPos": {
-        "h": 4,
-        "w": 4,
-        "x": 8,
-        "y": 9
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
-      },
+      "title": "Total Node Memory Used",
+      "gridPos": { "h": 4, "w": 4, "x": 8, "y": 9 },
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
       "fieldConfig": {
         "defaults": {
-          "color": {
-            "mode": "thresholds"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "red",
-                "value": null
-              },
-              {
-                "color": "yellow",
-                "value": 4000000000.0
-              },
-              {
-                "color": "green",
-                "value": 8000000000.0
-              }
-            ]
-          },
           "unit": "bytes",
-          "decimals": 0,
-          "mappings": []
+          "color": { "mode": "thresholds" },
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }] }
         }
       },
-      "options": {
-        "colorMode": "background",
-        "graphMode": "none",
-        "justifyMode": "center",
-        "textMode": "auto",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        }
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "expr": "sum(k8s_node_memory_available_bytes)",
-          "legendFormat": "",
-          "refId": "A",
-          "instant": true
-        }
-      ]
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background" },
+      "targets": [{ "expr": "sum(k8s_node_memory_usage)", "legendFormat": "Used" }]
     },
     {
       "id": 17,
       "type": "stat",
-      "title": "Container restarts (1h)",
-      "gridPos": {
-        "h": 4,
-        "w": 4,
-        "x": 12,
-        "y": 9
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
-      },
+      "title": "Total Node Memory Available",
+      "gridPos": { "h": 4, "w": 4, "x": 12, "y": 9 },
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
       "fieldConfig": {
         "defaults": {
-          "color": {
-            "mode": "thresholds"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              },
-              {
-                "color": "yellow",
-                "value": 5
-              },
-              {
-                "color": "red",
-                "value": 20
-              }
-            ]
-          },
-          "unit": "short",
-          "decimals": 0,
-          "mappings": []
+          "unit": "bytes",
+          "color": { "mode": "thresholds" },
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }] }
         }
       },
-      "options": {
-        "colorMode": "background",
-        "graphMode": "none",
-        "justifyMode": "center",
-        "textMode": "auto",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        }
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "expr": "round(sum(increase(k8s_container_restarts[1h])) or vector(0), 0)",
-          "legendFormat": "",
-          "refId": "A",
-          "instant": true
-        }
-      ]
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background" },
+      "targets": [{ "expr": "sum(k8s_node_memory_available)", "legendFormat": "Available" }]
     },
     {
       "id": 18,
       "type": "stat",
-      "title": "Total pod CPU (cores)",
-      "gridPos": {
-        "h": 4,
-        "w": 4,
-        "x": 16,
-        "y": 9
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
-      },
+      "title": "Total Pod CPU",
+      "gridPos": { "h": 4, "w": 4, "x": 16, "y": 9 },
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
       "fieldConfig": {
         "defaults": {
-          "color": {
-            "mode": "thresholds"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              }
-            ]
-          },
           "unit": "short",
-          "decimals": 2,
-          "mappings": []
+          "color": { "mode": "thresholds" },
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }] }
         }
       },
-      "options": {
-        "colorMode": "background",
-        "graphMode": "area",
-        "justifyMode": "center",
-        "textMode": "auto",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        }
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "expr": "round(sum(k8s_pod_cpu_usage) or vector(0), 0.01)",
-          "legendFormat": "",
-          "refId": "A",
-          "instant": true
-        }
-      ]
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background" },
+      "targets": [{ "expr": "round(sum(k8s_pod_cpu_usage) or vector(0), 0.01)", "legendFormat": "CPU cores" }]
     },
     {
       "id": 19,
       "type": "stat",
-      "title": "Total pod memory",
-      "gridPos": {
-        "h": 4,
-        "w": 4,
-        "x": 20,
-        "y": 9
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
-      },
+      "title": "Total Pod Memory",
+      "gridPos": { "h": 4, "w": 4, "x": 20, "y": 9 },
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
       "fieldConfig": {
         "defaults": {
-          "color": {
-            "mode": "thresholds"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              }
-            ]
-          },
           "unit": "bytes",
-          "decimals": 0,
-          "mappings": []
+          "color": { "mode": "thresholds" },
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }] }
         }
       },
-      "options": {
-        "colorMode": "background",
-        "graphMode": "area",
-        "justifyMode": "center",
-        "textMode": "auto",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        }
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "expr": "sum(k8s_pod_memory_working_set_bytes) or vector(0)",
-          "legendFormat": "",
-          "refId": "A",
-          "instant": true
-        }
-      ]
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background" },
+      "targets": [{ "expr": "sum(k8s_pod_memory_working_set) or vector(0)", "legendFormat": "Working Set" }]
     },
+
     {
-      "id": 20,
+      "id": 100,
       "type": "row",
-      "title": "Node Detail",
+      "title": "VM Host CPU & Memory (hostmetrics receiver - system_*)",
       "collapsed": false,
-      "gridPos": {
-        "h": 1,
-        "w": 24,
-        "x": 0,
-        "y": 13
-      }
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 13 }
     },
     {
-      "id": 21,
-      "type": "table",
-      "title": "Node Status — CPU · Memory · Ready",
-      "gridPos": {
-        "h": 8,
-        "w": 24,
-        "x": 0,
-        "y": 14
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "custom": {
-            "align": "auto",
-            "filterable": true,
-            "minWidth": 120
-          }
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "CPU (cores)"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "short"
-              },
-              {
-                "id": "custom.cellOptions",
-                "value": {
-                  "type": "color-background",
-                  "mode": "gradient"
-                }
-              },
-              {
-                "id": "thresholds",
-                "value": {
-                  "mode": "absolute",
-                  "steps": [
-                    {
-                      "color": "green",
-                      "value": null
-                    },
-                    {
-                      "color": "yellow",
-                      "value": 0.5
-                    },
-                    {
-                      "color": "red",
-                      "value": 1
-                    }
-                  ]
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Mem Working Set"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "bytes"
-              },
-              {
-                "id": "custom.cellOptions",
-                "value": {
-                  "type": "color-background",
-                  "mode": "gradient"
-                }
-              },
-              {
-                "id": "thresholds",
-                "value": {
-                  "mode": "absolute",
-                  "steps": [
-                    {
-                      "color": "green",
-                      "value": null
-                    },
-                    {
-                      "color": "yellow",
-                      "value": 5368709120
-                    },
-                    {
-                      "color": "red",
-                      "value": 10737418240
-                    }
-                  ]
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Mem Usage"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "bytes"
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Mem Available"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "bytes"
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Ready"
-            },
-            "properties": [
-              {
-                "id": "custom.cellOptions",
-                "value": {
-                  "type": "color-background"
-                }
-              },
-              {
-                "id": "mappings",
-                "value": [
-                  {
-                    "type": "value",
-                    "options": {
-                      "1": {
-                        "text": "✓ Ready",
-                        "color": "green"
-                      },
-                      "0": {
-                        "text": "✗ Not Ready",
-                        "color": "red"
-                      }
-                    }
-                  }
-                ]
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Allocatable Mem"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "bytes"
-              }
-            ]
-          }
-        ]
-      },
-      "options": {
-        "footer": {
-          "show": false
-        },
-        "sortBy": [
-          {
-            "displayName": "CPU (cores)",
-            "desc": true
-          }
-        ]
-      },
-      "transformations": [
-        {
-          "id": "merge",
-          "options": {}
-        },
-        {
-          "id": "organize",
-          "options": {
-            "renameByName": {
-              "k8s_node_name": "Node",
-              "Value #A": "CPU (cores)",
-              "Value #B": "Mem Working Set",
-              "Value #C": "Mem Usage",
-              "Value #D": "Mem Available",
-              "Value #E": "Ready",
-              "Value #F": "Allocatable Mem"
-            },
-            "excludeByName": {
-              "Time": true
-            }
-          }
-        }
-      ],
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "expr": "sum by(k8s_node_name)(k8s_node_cpu_usage{k8s_node_name=~'$node'})",
-          "refId": "A",
-          "legendFormat": "{{k8s_node_name}}",
-          "format": "table",
-          "instant": true
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "expr": "sum by(k8s_node_name)(k8s_node_memory_working_set_bytes{k8s_node_name=~'$node'})",
-          "refId": "B",
-          "legendFormat": "{{k8s_node_name}}",
-          "format": "table",
-          "instant": true
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "expr": "sum by(k8s_node_name)(k8s_node_memory_usage_bytes{k8s_node_name=~'$node'})",
-          "refId": "C",
-          "legendFormat": "{{k8s_node_name}}",
-          "format": "table",
-          "instant": true
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "expr": "sum by(k8s_node_name)(k8s_node_memory_available_bytes{k8s_node_name=~'$node'})",
-          "refId": "D",
-          "legendFormat": "{{k8s_node_name}}",
-          "format": "table",
-          "instant": true
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "expr": "max by(k8s_node_name)(k8s_node_condition_ready{k8s_node_name=~'$node'})",
-          "refId": "E",
-          "legendFormat": "{{k8s_node_name}}",
-          "format": "table",
-          "instant": true
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "expr": "sum by(k8s_node_name)(k8s_node_allocatable_memory{k8s_node_name=~'$node'})",
-          "refId": "F",
-          "legendFormat": "{{k8s_node_name}}",
-          "format": "table",
-          "instant": true
-        }
-      ]
-    },
-    {
-      "id": 60,
-      "type": "stat",
-      "title": "Node CPU Usage — per node (cores)",
-      "gridPos": {
-        "h": 6,
-        "w": 12,
-        "x": 0,
-        "y": 22
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "thresholds"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              },
-              {
-                "color": "yellow",
-                "value": 4
-              },
-              {
-                "color": "red",
-                "value": 8
-              }
-            ]
-          },
-          "unit": "short"
-        }
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "values": true,
-          "fields": ""
-        },
-        "colorMode": "background",
-        "graphMode": "none",
-        "orientation": "auto",
-        "text": {
-          "titleSize": 14,
-          "valueSize": 28
-        }
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "expr": "sum by(k8s_node_name)(k8s_node_cpu_usage{k8s_node_name=~'$node'})",
-          "refId": "A",
-          "legendFormat": "{{k8s_node_name}}",
-          "instant": true,
-          "format": "table"
-        }
-      ]
-    },
-    {
-      "id": 61,
-      "type": "stat",
-      "title": "Node Memory Usage — per node",
-      "gridPos": {
-        "h": 6,
-        "w": 12,
-        "x": 12,
-        "y": 22
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "thresholds"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              },
-              {
-                "color": "yellow",
-                "value": 10737418240
-              },
-              {
-                "color": "red",
-                "value": 21474836480
-              }
-            ]
-          },
-          "unit": "bytes"
-        }
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "values": true,
-          "fields": ""
-        },
-        "colorMode": "background",
-        "graphMode": "none",
-        "orientation": "auto",
-        "text": {
-          "titleSize": 14,
-          "valueSize": 28
-        }
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "expr": "sum by(k8s_node_name)(k8s_node_memory_working_set_bytes{k8s_node_name=~'$node'})",
-          "refId": "A",
-          "legendFormat": "{{k8s_node_name}}",
-          "instant": true,
-          "format": "table"
-        }
-      ]
-    },
-    {
-      "id": 22,
-      "type": "timeseries",
-      "title": "Node CPU Usage Over Time — per node",
-      "gridPos": {
-        "h": 9,
-        "w": 12,
-        "x": 0,
-        "y": 28
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "palette-classic"
-          },
-          "custom": {
-            "lineWidth": 2,
-            "fillOpacity": 15,
-            "showPoints": "never",
-            "spanNulls": true
-          },
-          "unit": "short"
-        }
-      },
-      "options": {
-        "legend": {
-          "calcs": [
-            "mean",
-            "max",
-            "lastNotNull"
-          ],
-          "displayMode": "table",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "expr": "sum by(k8s_node_name)(k8s_node_cpu_usage{k8s_node_name=~'$node'})",
-          "refId": "A",
-          "legendFormat": "{{k8s_node_name}}",
-          "range": true
-        }
-      ]
-    },
-    {
-      "id": 23,
-      "type": "timeseries",
-      "title": "Node Memory Usage Over Time — per node",
-      "gridPos": {
-        "h": 9,
-        "w": 12,
-        "x": 12,
-        "y": 28
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "palette-classic"
-          },
-          "custom": {
-            "lineWidth": 2,
-            "fillOpacity": 15,
-            "showPoints": "never",
-            "spanNulls": true
-          },
-          "unit": "bytes"
-        }
-      },
-      "options": {
-        "legend": {
-          "calcs": [
-            "mean",
-            "max",
-            "lastNotNull"
-          ],
-          "displayMode": "table",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "expr": "sum by(k8s_node_name)(k8s_node_memory_working_set_bytes{k8s_node_name=~'$node'})",
-          "refId": "A",
-          "legendFormat": "{{k8s_node_name}} working set",
-          "range": true
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "expr": "sum by(k8s_node_name)(k8s_node_memory_available_bytes{k8s_node_name=~'$node'})",
-          "refId": "B",
-          "legendFormat": "{{k8s_node_name}} available",
-          "range": true
-        }
-      ]
-    },
-    {
-      "id": 62,
-      "type": "bargauge",
-      "title": "Node CPU Usage — cores per node",
-      "gridPos": {
-        "h": 10,
-        "w": 12,
-        "x": 0,
-        "y": 37
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "thresholds"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              },
-              {
-                "color": "yellow",
-                "value": 2
-              },
-              {
-                "color": "red",
-                "value": 4
-              }
-            ]
-          },
-          "unit": "short",
-          "min": 0,
-          "displayName": "${__series.name}"
-        },
-        "overrides": []
-      },
-      "options": {
-        "displayMode": "gradient",
-        "orientation": "horizontal",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "values": false,
-          "fields": ""
-        },
-        "showUnfilled": true,
-        "text": {}
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "expr": "sum by(k8s_node_name)(k8s_node_cpu_usage{k8s_node_name=~'$node'})",
-          "refId": "A",
-          "legendFormat": "{{k8s_node_name}}",
-          "instant": true
-        }
-      ]
-    },
-    {
-      "id": 66,
+      "id": 101,
       "type": "gauge",
-      "title": "Node Memory Utilisation % — per node",
-      "gridPos": {
-        "h": 10,
-        "w": 12,
-        "x": 12,
-        "y": 37
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
-      },
+      "title": "VM CPU Usage % (per node)",
+      "description": "Actual VM CPU usage from hostmetrics receiver. system_cpu_time counter → rate to get usage.",
+      "gridPos": { "h": 8, "w": 8, "x": 0, "y": 14 },
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
       "fieldConfig": {
         "defaults": {
-          "color": {
-            "mode": "thresholds"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              },
-              {
-                "color": "yellow",
-                "value": 0.6
-              },
-              {
-                "color": "red",
-                "value": 0.85
-              }
-            ]
-          },
           "unit": "percentunit",
           "min": 0,
-          "max": 1
+          "max": 1,
+          "color": { "mode": "thresholds" },
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "orange", "value": 0.7 }, { "color": "red", "value": 0.9 }] }
         }
       },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "values": true,
-          "fields": ""
-        },
-        "showThresholdMarkers": true,
-        "orientation": "auto"
-      },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "showThresholdLabels": false, "showThresholdMarkers": true },
       "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "expr": "clamp_max(sum by(k8s_node_name)(k8s_node_memory_working_set_bytes{k8s_node_name=~'$node'}) / (sum by(k8s_node_name)(k8s_node_memory_working_set_bytes{k8s_node_name=~'$node'}) + sum by(k8s_node_name)(k8s_node_memory_available_bytes{k8s_node_name=~'$node'})), 1)",
-          "refId": "A",
-          "legendFormat": "{{k8s_node_name}}",
-          "instant": true
-        }
+        { "expr": "1 - avg by(host_name)(rate(system_cpu_time_seconds_total{state=\"idle\"}[$__rate_interval]))", "legendFormat": "{{host_name}}" }
       ]
     },
     {
-      "id": 26,
+      "id": 102,
+      "type": "timeseries",
+      "title": "VM CPU Usage Over Time (per node)",
+      "description": "Rate of non-idle CPU from hostmetrics system.cpu.time",
+      "gridPos": { "h": 8, "w": 16, "x": 8, "y": 14 },
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "fieldConfig": {
+        "defaults": { "unit": "percentunit", "min": 0, "max": 1, "custom": { "fillOpacity": 15, "lineWidth": 2 } }
+      },
+      "options": { "tooltip": { "mode": "multi" } },
+      "targets": [
+        { "expr": "1 - avg by(host_name)(rate(system_cpu_time_seconds_total{state=\"idle\"}[$__rate_interval]))", "legendFormat": "{{host_name}}" }
+      ]
+    },
+    {
+      "id": 103,
+      "type": "timeseries",
+      "title": "VM CPU Breakdown by State (per node)",
+      "description": "CPU states: user, system, iowait, idle, steal, etc.",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 22 },
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "fieldConfig": {
+        "defaults": { "unit": "percentunit", "custom": { "fillOpacity": 30, "lineWidth": 1, "stacking": { "mode": "normal" } } }
+      },
+      "options": { "tooltip": { "mode": "multi" } },
+      "targets": [
+        { "expr": "avg by(state, host_name)(rate(system_cpu_time_seconds_total{host_name=~\"$node\"}[$__rate_interval]))", "legendFormat": "{{host_name}} - {{state}}" }
+      ]
+    },
+    {
+      "id": 104,
+      "type": "timeseries",
+      "title": "VM CPU Load Average",
+      "description": "System load average from hostmetrics (1m, 5m, 15m)",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 22 },
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "fieldConfig": {
+        "defaults": { "unit": "short", "custom": { "fillOpacity": 10, "lineWidth": 2 } }
+      },
+      "options": { "tooltip": { "mode": "multi" } },
+      "targets": [
+        { "expr": "system_cpu_load_average_1m{host_name=~\"$node\"}", "legendFormat": "{{host_name}} 1m" },
+        { "expr": "system_cpu_load_average_5m{host_name=~\"$node\"}", "legendFormat": "{{host_name}} 5m" },
+        { "expr": "system_cpu_load_average_15m{host_name=~\"$node\"}", "legendFormat": "{{host_name}} 15m" }
+      ]
+    },
+    {
+      "id": 105,
+      "type": "gauge",
+      "title": "VM Memory Usage % (per node)",
+      "description": "Actual VM memory from hostmetrics receiver. system_memory_usage gauge.",
+      "gridPos": { "h": 8, "w": 8, "x": 0, "y": 30 },
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "min": 0,
+          "max": 1,
+          "color": { "mode": "thresholds" },
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "orange", "value": 0.75 }, { "color": "red", "value": 0.9 }] }
+        }
+      },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "showThresholdLabels": false, "showThresholdMarkers": true },
+      "targets": [
+        { "expr": "sum by(host_name)(system_memory_usage_bytes{state=\"used\"}) / (sum by(host_name)(system_memory_usage_bytes{state=\"used\"}) + sum by(host_name)(system_memory_usage_bytes{state=\"free\"}) + sum by(host_name)(system_memory_usage_bytes{state=\"buffered\"}) + sum by(host_name)(system_memory_usage_bytes{state=\"cached\"}))", "legendFormat": "{{host_name}}" }
+      ]
+    },
+    {
+      "id": 106,
+      "type": "timeseries",
+      "title": "VM Memory Usage Over Time (per node)",
+      "description": "Memory breakdown: used, free, buffered, cached, slab",
+      "gridPos": { "h": 8, "w": 16, "x": 8, "y": 30 },
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "fieldConfig": {
+        "defaults": { "unit": "bytes", "custom": { "fillOpacity": 30, "lineWidth": 1, "stacking": { "mode": "normal" } } }
+      },
+      "options": { "tooltip": { "mode": "multi" } },
+      "targets": [
+        { "expr": "sum by(host_name, state)(system_memory_usage_bytes{host_name=~\"$node\"})", "legendFormat": "{{host_name}} - {{state}}" }
+      ]
+    },
+    {
+      "id": 107,
+      "type": "timeseries",
+      "title": "VM Memory Used (non-cache) Over Time",
+      "description": "Only 'used' state — actual application memory, not buffers/cache",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 38 },
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "fieldConfig": {
+        "defaults": { "unit": "bytes", "custom": { "fillOpacity": 15, "lineWidth": 2 } }
+      },
+      "options": { "tooltip": { "mode": "multi" } },
+      "targets": [
+        { "expr": "sum by(host_name)(system_memory_usage_bytes{state=\"used\", host_name=~\"$node\"})", "legendFormat": "{{host_name}}" }
+      ]
+    },
+    {
+      "id": 108,
+      "type": "timeseries",
+      "title": "VM Swap / Paging Usage",
+      "description": "Swap usage from hostmetrics paging scraper",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 38 },
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "fieldConfig": {
+        "defaults": { "unit": "bytes", "custom": { "fillOpacity": 15, "lineWidth": 2 } }
+      },
+      "options": { "tooltip": { "mode": "multi" } },
+      "targets": [
+        { "expr": "system_paging_usage_bytes{state=\"used\", host_name=~\"$node\"}", "legendFormat": "{{host_name}} swap used" },
+        { "expr": "system_paging_usage_bytes{state=\"free\", host_name=~\"$node\"}", "legendFormat": "{{host_name}} swap free" }
+      ]
+    },
+
+    {
+      "id": 200,
       "type": "row",
-      "title": "Pod Status & Resource Usage",
+      "title": "Node Metrics (kubeletstats receiver - k8s_node_*)",
       "collapsed": false,
-      "gridPos": {
-        "h": 1,
-        "w": 24,
-        "x": 0,
-        "y": 57
-      }
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 46 }
     },
     {
-      "id": 27,
+      "id": 201,
+      "type": "table",
+      "title": "Node Status Table",
+      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 47 },
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "fieldConfig": {
+        "defaults": { "custom": { "align": "auto" } },
+        "overrides": [
+          { "matcher": { "id": "byName", "options": "CPU" }, "properties": [{ "id": "unit", "value": "short" }, { "id": "decimals", "value": 2 }] },
+          { "matcher": { "id": "byName", "options": "Memory Working Set" }, "properties": [{ "id": "unit", "value": "bytes" }] },
+          { "matcher": { "id": "byName", "options": "Memory Usage" }, "properties": [{ "id": "unit", "value": "bytes" }] },
+          { "matcher": { "id": "byName", "options": "Memory Available" }, "properties": [{ "id": "unit", "value": "bytes" }] },
+          { "matcher": { "id": "byName", "options": "Allocatable Memory" }, "properties": [{ "id": "unit", "value": "bytes" }] },
+          { "matcher": { "id": "byName", "options": "Ready" }, "properties": [{ "id": "mappings", "value": [{ "type": "value", "options": { "1": { "text": "Yes", "color": "green" }, "0": { "text": "No", "color": "red" } } }] }] }
+        ]
+      },
+      "options": { "showHeader": true, "footer": { "show": false } },
+      "transformations": [
+        { "id": "seriesToColumns", "options": { "byField": "k8s_node_name" } },
+        { "id": "organize", "options": { "excludeByName": { "Time": true, "Time 1": true, "Time 2": true, "Time 3": true, "Time 4": true, "Time 5": true, "Time 6": true } } }
+      ],
+      "targets": [
+        { "expr": "sum by(k8s_node_name)(k8s_node_cpu_usage{k8s_node_name=~\"$node\"})", "legendFormat": "CPU", "format": "table", "instant": true },
+        { "expr": "sum by(k8s_node_name)(k8s_node_memory_working_set{k8s_node_name=~\"$node\"})", "legendFormat": "Memory Working Set", "format": "table", "instant": true },
+        { "expr": "sum by(k8s_node_name)(k8s_node_memory_usage{k8s_node_name=~\"$node\"})", "legendFormat": "Memory Usage", "format": "table", "instant": true },
+        { "expr": "sum by(k8s_node_name)(k8s_node_memory_available{k8s_node_name=~\"$node\"})", "legendFormat": "Memory Available", "format": "table", "instant": true },
+        { "expr": "max by(k8s_node_name)(k8s_node_condition_ready{k8s_node_name=~\"$node\"})", "legendFormat": "Ready", "format": "table", "instant": true },
+        { "expr": "sum by(k8s_node_name)(k8s_node_allocatable_memory{k8s_node_name=~\"$node\"})", "legendFormat": "Allocatable Memory", "format": "table", "instant": true }
+      ]
+    },
+    {
+      "id": 202,
+      "type": "timeseries",
+      "title": "Node CPU Usage (kubeletstats)",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 55 },
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "fieldConfig": {
+        "defaults": { "unit": "short", "custom": { "fillOpacity": 15, "lineWidth": 2 } }
+      },
+      "options": { "tooltip": { "mode": "multi" } },
+      "targets": [
+        { "expr": "sum by(k8s_node_name)(k8s_node_cpu_usage{k8s_node_name=~\"$node\"})", "legendFormat": "{{k8s_node_name}}" }
+      ]
+    },
+    {
+      "id": 203,
+      "type": "timeseries",
+      "title": "Node Memory Working Set (kubeletstats)",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 55 },
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "fieldConfig": {
+        "defaults": { "unit": "bytes", "custom": { "fillOpacity": 15, "lineWidth": 2 } }
+      },
+      "options": { "tooltip": { "mode": "multi" } },
+      "targets": [
+        { "expr": "sum by(k8s_node_name)(k8s_node_memory_working_set{k8s_node_name=~\"$node\"})", "legendFormat": "{{k8s_node_name}}" },
+        { "expr": "sum by(k8s_node_name)(k8s_node_memory_available{k8s_node_name=~\"$node\"})", "legendFormat": "{{k8s_node_name}} available" }
+      ]
+    },
+    {
+      "id": 204,
+      "type": "gauge",
+      "title": "Node Memory % Used (kubeletstats)",
+      "gridPos": { "h": 8, "w": 8, "x": 0, "y": 63 },
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "min": 0,
+          "max": 1,
+          "color": { "mode": "thresholds" },
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "orange", "value": 0.75 }, { "color": "red", "value": 0.9 }] }
+        }
+      },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] } },
+      "targets": [
+        { "expr": "clamp_max(sum by(k8s_node_name)(k8s_node_memory_working_set{k8s_node_name=~\"$node\"}) / (sum by(k8s_node_name)(k8s_node_memory_working_set{k8s_node_name=~\"$node\"}) + sum by(k8s_node_name)(k8s_node_memory_available{k8s_node_name=~\"$node\"})), 1)", "legendFormat": "{{k8s_node_name}}" }
+      ]
+    },
+    {
+      "id": 205,
       "type": "bargauge",
-      "title": "Pod Phase Counts",
-      "gridPos": {
-        "h": 10,
-        "w": 8,
-        "x": 0,
-        "y": 58
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
-      },
+      "title": "Node CPU Usage Ranking",
+      "gridPos": { "h": 8, "w": 8, "x": 8, "y": 63 },
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
       "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "palette-classic"
-          },
-          "unit": "short",
-          "min": 0
-        }
+        "defaults": { "unit": "short", "color": { "mode": "continuous-GrYlRd" } }
       },
-      "options": {
-        "displayMode": "gradient",
-        "orientation": "horizontal",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "values": false
-        },
-        "showUnfilled": true
-      },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "orientation": "horizontal", "displayMode": "gradient" },
       "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "expr": "count(k8s_pod_phase{k8s_namespace_name=~'$namespace'}==2) or vector(0)",
-          "refId": "A",
-          "legendFormat": "Running",
-          "instant": true
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "expr": "count(k8s_pod_phase{k8s_namespace_name=~'$namespace'}==1) or vector(0)",
-          "refId": "B",
-          "legendFormat": "Pending",
-          "instant": true
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "expr": "count(k8s_pod_phase{k8s_namespace_name=~'$namespace'}==4) or vector(0)",
-          "refId": "C",
-          "legendFormat": "Failed",
-          "instant": true
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "expr": "count(k8s_pod_phase{k8s_namespace_name=~'$namespace'}==3) or vector(0)",
-          "refId": "D",
-          "legendFormat": "Succeeded",
-          "instant": true
-        }
+        { "expr": "sum by(k8s_node_name)(k8s_node_cpu_usage{k8s_node_name=~\"$node\"})", "legendFormat": "{{k8s_node_name}}" }
       ]
     },
     {
-      "id": 28,
+      "id": 206,
       "type": "bargauge",
-      "title": "Top 10 Pods — CPU (cores)",
-      "gridPos": {
-        "h": 10,
-        "w": 16,
-        "x": 8,
-        "y": 58
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
-      },
+      "title": "Node Memory Usage Ranking",
+      "gridPos": { "h": 8, "w": 8, "x": 16, "y": 63 },
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
       "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "continuous-GrYlRd"
-          },
-          "unit": "short",
-          "min": 0
-        }
+        "defaults": { "unit": "bytes", "color": { "mode": "continuous-GrYlRd" } }
       },
-      "options": {
-        "displayMode": "gradient",
-        "orientation": "horizontal",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "values": false
-        },
-        "showUnfilled": true
-      },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "orientation": "horizontal", "displayMode": "gradient" },
       "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "expr": "topk(10,sum by (k8s_pod_name,k8s_namespace_name)(k8s_pod_cpu_usage{k8s_namespace_name=~'$namespace'}))",
-          "refId": "A",
-          "legendFormat": "{{k8s_namespace_name}}/{{k8s_pod_name}}",
-          "instant": true
-        }
+        { "expr": "sum by(k8s_node_name)(k8s_node_memory_working_set{k8s_node_name=~\"$node\"})", "legendFormat": "{{k8s_node_name}}" }
       ]
     },
+
     {
-      "id": 29,
-      "type": "bargauge",
-      "title": "Top 10 Pods — Memory",
-      "gridPos": {
-        "h": 10,
-        "w": 16,
-        "x": 8,
-        "y": 68
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "continuous-GrYlRd"
-          },
-          "unit": "bytes",
-          "min": 0
-        }
-      },
-      "options": {
-        "displayMode": "gradient",
-        "orientation": "horizontal",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "values": false
-        },
-        "showUnfilled": true
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "expr": "topk(10,sum by (k8s_pod_name,k8s_namespace_name)(k8s_pod_memory_working_set_bytes{k8s_namespace_name=~'$namespace'}))",
-          "refId": "A",
-          "legendFormat": "{{k8s_namespace_name}}/{{k8s_pod_name}}",
-          "instant": true
-        }
-      ]
-    },
-    {
-      "id": 31,
-      "type": "timeseries",
-      "title": "Pod CPU Usage Over Time",
-      "gridPos": {
-        "h": 12,
-        "w": 24,
-        "x": 0,
-        "y": 78
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "palette-classic"
-          },
-          "custom": {
-            "lineWidth": 1.5,
-            "fillOpacity": 10,
-            "showPoints": "never",
-            "spanNulls": true
-          },
-          "unit": "short"
-        }
-      },
-      "options": {
-        "legend": {
-          "calcs": [
-            "mean",
-            "max",
-            "lastNotNull"
-          ],
-          "displayMode": "table",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "expr": "k8s_pod_cpu_usage{k8s_namespace_name=~'$namespace',k8s_pod_name=~'$pod'}",
-          "refId": "A",
-          "legendFormat": "{{k8s_namespace_name}}/{{k8s_pod_name}}",
-          "range": true
-        }
-      ]
-    },
-    {
-      "id": 32,
-      "type": "timeseries",
-      "title": "Pod Memory Usage Over Time",
-      "gridPos": {
-        "h": 12,
-        "w": 24,
-        "x": 0,
-        "y": 90
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "palette-classic"
-          },
-          "custom": {
-            "lineWidth": 1.5,
-            "fillOpacity": 10,
-            "showPoints": "never",
-            "spanNulls": true
-          },
-          "unit": "bytes"
-        }
-      },
-      "options": {
-        "legend": {
-          "calcs": [
-            "mean",
-            "max",
-            "lastNotNull"
-          ],
-          "displayMode": "table",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "expr": "k8s_pod_memory_working_set_bytes{k8s_namespace_name=~'$namespace',k8s_pod_name=~'$pod'}",
-          "refId": "A",
-          "legendFormat": "{{k8s_pod_name}} WS",
-          "range": true
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "expr": "k8s_pod_memory_usage_bytes{k8s_namespace_name=~'$namespace',k8s_pod_name=~'$pod'}",
-          "refId": "B",
-          "legendFormat": "{{k8s_pod_name}} usage",
-          "range": true
-        }
-      ]
-    },
-    {
-      "id": 33,
-      "type": "timeseries",
-      "title": "Container CPU Usage",
-      "gridPos": {
-        "h": 12,
-        "w": 24,
-        "x": 0,
-        "y": 102
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "palette-classic"
-          },
-          "custom": {
-            "lineWidth": 1.5,
-            "fillOpacity": 10,
-            "showPoints": "never",
-            "spanNulls": true
-          },
-          "unit": "short"
-        }
-      },
-      "options": {
-        "legend": {
-          "calcs": [
-            "mean",
-            "max",
-            "lastNotNull"
-          ],
-          "displayMode": "table",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "expr": "k8s_pod_cpu_usage{k8s_namespace_name=~'$namespace',k8s_pod_name=~'$pod'}",
-          "refId": "A",
-          "legendFormat": "{{k8s_namespace_name}}/{{k8s_pod_name}}",
-          "range": true
-        }
-      ]
-    },
-    {
-      "id": 34,
-      "type": "timeseries",
-      "title": "Container Memory Usage",
-      "gridPos": {
-        "h": 12,
-        "w": 24,
-        "x": 0,
-        "y": 114
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "palette-classic"
-          },
-          "custom": {
-            "lineWidth": 1.5,
-            "fillOpacity": 10,
-            "showPoints": "never",
-            "spanNulls": true
-          },
-          "unit": "bytes"
-        }
-      },
-      "options": {
-        "legend": {
-          "calcs": [
-            "mean",
-            "max",
-            "lastNotNull"
-          ],
-          "displayMode": "table",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "expr": "k8s_pod_memory_working_set_bytes{k8s_namespace_name=~'$namespace',k8s_pod_name=~'$pod'}",
-          "refId": "A",
-          "legendFormat": "{{k8s_namespace_name}}/{{k8s_pod_name}}",
-          "range": true
-        }
-      ]
-    },
-    {
-      "id": 45,
+      "id": 300,
       "type": "row",
-      "title": "Network I/O",
+      "title": "Pod Metrics (kubeletstats receiver - k8s_pod_*)",
       "collapsed": false,
-      "gridPos": {
-        "h": 1,
-        "w": 24,
-        "x": 0,
-        "y": 195
-      }
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 71 }
     },
     {
-      "id": 46,
-      "type": "timeseries",
-      "title": "Node Network Receive (Bps)",
-      "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 0,
-        "y": 196
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
-      },
+      "id": 301,
+      "type": "piechart",
+      "title": "Pod Phase Distribution",
+      "gridPos": { "h": 8, "w": 8, "x": 0, "y": 72 },
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
       "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "palette-classic"
-          },
-          "custom": {
-            "lineWidth": 1.5,
-            "fillOpacity": 10,
-            "showPoints": "never",
-            "spanNulls": true
-          },
-          "unit": "Bps"
-        }
+        "defaults": { "color": { "mode": "palette-classic" } }
       },
-      "options": {
-        "legend": {
-          "calcs": [
-            "mean",
-            "max",
-            "lastNotNull"
-          ],
-          "displayMode": "table",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "pieType": "donut", "legend": { "displayMode": "table", "placement": "right" } },
       "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "expr": "k8s_node_network_io_bytes_total{direction='receive',k8s_node_name=~'$node'}",
-          "refId": "A",
-          "legendFormat": "{{k8s_node_name}}",
-          "range": true
-        }
+        { "expr": "count(k8s_pod_phase{k8s_namespace_name=~\"$namespace\"} == 2) or vector(0)", "legendFormat": "Running" },
+        { "expr": "count(k8s_pod_phase{k8s_namespace_name=~\"$namespace\"} == 1) or vector(0)", "legendFormat": "Pending" },
+        { "expr": "count(k8s_pod_phase{k8s_namespace_name=~\"$namespace\"} == 4) or vector(0)", "legendFormat": "Failed" },
+        { "expr": "count(k8s_pod_phase{k8s_namespace_name=~\"$namespace\"} == 3) or vector(0)", "legendFormat": "Succeeded" }
       ]
     },
     {
-      "id": 47,
+      "id": 302,
       "type": "timeseries",
-      "title": "Node Network Transmit (Bps)",
-      "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 12,
-        "y": 196
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
-      },
+      "title": "Top 10 Pods by CPU Usage",
+      "gridPos": { "h": 8, "w": 16, "x": 8, "y": 72 },
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
       "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "palette-classic"
-          },
-          "custom": {
-            "lineWidth": 1.5,
-            "fillOpacity": 10,
-            "showPoints": "never",
-            "spanNulls": true
-          },
-          "unit": "Bps"
-        }
+        "defaults": { "unit": "short", "custom": { "fillOpacity": 10, "lineWidth": 2 } }
       },
-      "options": {
-        "legend": {
-          "calcs": [
-            "mean",
-            "max",
-            "lastNotNull"
-          ],
-          "displayMode": "table",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
+      "options": { "tooltip": { "mode": "multi" } },
       "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "expr": "k8s_node_network_io_bytes_total{direction='transmit',k8s_node_name=~'$node'}",
-          "refId": "A",
-          "legendFormat": "{{k8s_node_name}}",
-          "range": true
-        }
+        { "expr": "topk(10, sum by(k8s_pod_name, k8s_namespace_name)(k8s_pod_cpu_usage{k8s_namespace_name=~\"$namespace\"}))", "legendFormat": "{{k8s_namespace_name}}/{{k8s_pod_name}}" }
       ]
     },
     {
-      "id": 48,
+      "id": 303,
       "type": "timeseries",
-      "title": "Pod Network Receive (Bps)",
-      "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 0,
-        "y": 204
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
-      },
+      "title": "Top 10 Pods by Memory Working Set",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 80 },
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
       "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "palette-classic"
-          },
-          "custom": {
-            "lineWidth": 1.5,
-            "fillOpacity": 10,
-            "showPoints": "never",
-            "spanNulls": true
-          },
-          "unit": "Bps"
-        }
+        "defaults": { "unit": "bytes", "custom": { "fillOpacity": 10, "lineWidth": 2 } }
       },
-      "options": {
-        "legend": {
-          "calcs": [
-            "mean",
-            "max",
-            "lastNotNull"
-          ],
-          "displayMode": "table",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
+      "options": { "tooltip": { "mode": "multi" } },
       "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "expr": "k8s_pod_network_io_bytes_total{direction='receive',k8s_namespace_name=~'$namespace',k8s_pod_name=~'$pod'}",
-          "refId": "A",
-          "legendFormat": "{{k8s_namespace_name}}/{{k8s_pod_name}}",
-          "range": true
-        }
+        { "expr": "topk(10, sum by(k8s_pod_name, k8s_namespace_name)(k8s_pod_memory_working_set{k8s_namespace_name=~\"$namespace\"}))", "legendFormat": "{{k8s_namespace_name}}/{{k8s_pod_name}}" }
       ]
     },
     {
-      "id": 49,
+      "id": 304,
       "type": "timeseries",
-      "title": "Pod Network Transmit (Bps)",
-      "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 12,
-        "y": 204
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
-      },
+      "title": "Selected Pod CPU",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 80 },
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
       "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "palette-classic"
-          },
-          "custom": {
-            "lineWidth": 1.5,
-            "fillOpacity": 10,
-            "showPoints": "never",
-            "spanNulls": true
-          },
-          "unit": "Bps"
-        }
+        "defaults": { "unit": "short", "custom": { "fillOpacity": 15, "lineWidth": 2 } }
       },
-      "options": {
-        "legend": {
-          "calcs": [
-            "mean",
-            "max",
-            "lastNotNull"
-          ],
-          "displayMode": "table",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
+      "options": { "tooltip": { "mode": "multi" } },
       "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "expr": "k8s_pod_network_io_bytes_total{direction='transmit',k8s_namespace_name=~'$namespace',k8s_pod_name=~'$pod'}",
-          "refId": "A",
-          "legendFormat": "{{k8s_namespace_name}}/{{k8s_pod_name}}",
-          "range": true
-        }
+        { "expr": "k8s_pod_cpu_usage{k8s_namespace_name=~\"$namespace\", k8s_pod_name=~\"$pod\"}", "legendFormat": "{{k8s_namespace_name}}/{{k8s_pod_name}}" }
       ]
     },
     {
-      "id": 50,
+      "id": 305,
       "type": "timeseries",
-      "title": "Network Errors per Node",
-      "gridPos": {
-        "h": 6,
-        "w": 12,
-        "x": 0,
-        "y": 212
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
-      },
+      "title": "Selected Pod Memory",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 88 },
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
       "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "palette-classic"
-          },
-          "custom": {
-            "lineWidth": 1.5,
-            "fillOpacity": 10,
-            "showPoints": "never",
-            "spanNulls": true
-          },
-          "unit": "short"
-        }
+        "defaults": { "unit": "bytes", "custom": { "fillOpacity": 15, "lineWidth": 2 } }
       },
-      "options": {
-        "legend": {
-          "calcs": [
-            "mean",
-            "max",
-            "lastNotNull"
-          ],
-          "displayMode": "table",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
+      "options": { "tooltip": { "mode": "multi" } },
       "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "expr": "rate(k8s_node_network_errors_total{k8s_node_name=~'$node'}[$__rate_interval])",
-          "refId": "A",
-          "legendFormat": "{{k8s_node_name}} {{direction}}",
-          "range": true
-        }
+        { "expr": "k8s_pod_memory_working_set{k8s_namespace_name=~\"$namespace\", k8s_pod_name=~\"$pod\"}", "legendFormat": "{{k8s_pod_name}} working_set" },
+        { "expr": "k8s_pod_memory_usage{k8s_namespace_name=~\"$namespace\", k8s_pod_name=~\"$pod\"}", "legendFormat": "{{k8s_pod_name}} usage" }
       ]
     },
     {
-      "id": 51,
-      "type": "timeseries",
-      "title": "Dropped Packets per Node",
-      "gridPos": {
-        "h": 6,
-        "w": 12,
-        "x": 12,
-        "y": 212
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
-      },
+      "id": 306,
+      "type": "bargauge",
+      "title": "Selected Pod CPU vs Memory",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 88 },
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
       "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "palette-classic"
-          },
-          "custom": {
-            "lineWidth": 1.5,
-            "fillOpacity": 10,
-            "showPoints": "never",
-            "spanNulls": true
-          },
-          "unit": "short"
-        }
+        "defaults": { "unit": "short", "color": { "mode": "continuous-GrYlRd" } }
       },
-      "options": {
-        "legend": {
-          "calcs": [
-            "mean",
-            "max",
-            "lastNotNull"
-          ],
-          "displayMode": "table",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "orientation": "horizontal", "displayMode": "gradient" },
       "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "expr": "rate(k8s_node_network_dropped_packets_total{k8s_node_name=~'$node'}[$__rate_interval])",
-          "refId": "A",
-          "legendFormat": "{{k8s_node_name}} {{direction}}",
-          "range": true
-        }
+        { "expr": "k8s_pod_cpu_usage{k8s_namespace_name=~\"$namespace\", k8s_pod_name=~\"$pod\"}", "legendFormat": "{{k8s_pod_name}} CPU" }
       ]
     },
+
     {
-      "id": 52,
-      "type": "timeseries",
-      "title": "Pod Network Errors",
-      "gridPos": {
-        "h": 6,
-        "w": 24,
-        "x": 0,
-        "y": 218
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "palette-classic"
-          },
-          "custom": {
-            "lineWidth": 1.5,
-            "fillOpacity": 10,
-            "showPoints": "never",
-            "spanNulls": true
-          },
-          "unit": "short"
-        }
-      },
-      "options": {
-        "legend": {
-          "calcs": [
-            "mean",
-            "max",
-            "lastNotNull"
-          ],
-          "displayMode": "table",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "expr": "rate(k8s_pod_network_errors_total{k8s_namespace_name=~'$namespace',k8s_pod_name=~'$pod'}[$__rate_interval])",
-          "refId": "A",
-          "legendFormat": "{{k8s_namespace_name}}/{{k8s_pod_name}}",
-          "range": true
-        }
-      ]
-    },
-    {
-      "id": 53,
+      "id": 400,
       "type": "row",
-      "title": "Disk I/O",
+      "title": "Network (kubeletstats + hostmetrics)",
       "collapsed": false,
-      "gridPos": {
-        "h": 1,
-        "w": 24,
-        "x": 0,
-        "y": 224
-      }
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 96 }
     },
     {
-      "id": 54,
+      "id": 401,
       "type": "timeseries",
-      "title": "Disk I/O per Node — Read+ / Write−",
-      "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 0,
-        "y": 225
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
-      },
+      "title": "Node Network I/O (kubeletstats)",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 97 },
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
       "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "palette-classic"
-          },
-          "custom": {
-            "lineWidth": 1.5,
-            "fillOpacity": 10,
-            "showPoints": "never",
-            "spanNulls": true
-          },
-          "unit": "Bps"
-        }
+        "defaults": { "unit": "Bps", "custom": { "fillOpacity": 10, "lineWidth": 2 } }
       },
-      "options": {
-        "legend": {
-          "calcs": [
-            "mean",
-            "max",
-            "lastNotNull"
-          ],
-          "displayMode": "table",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
+      "options": { "tooltip": { "mode": "multi" } },
       "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "expr": "rate(system_disk_io_bytes_total{direction='read',host_name=~'$node'}[$__rate_interval])",
-          "refId": "A",
-          "legendFormat": "{{host_name}} {{device}} read",
-          "range": true
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "expr": "-rate(system_disk_io_bytes_total{direction='write',host_name=~'$node'}[$__rate_interval])",
-          "refId": "B",
-          "legendFormat": "{{host_name}} {{device}} write",
-          "range": true
-        }
+        { "expr": "rate(k8s_node_network_io{direction=\"receive\", k8s_node_name=~\"$node\"}[$__rate_interval])", "legendFormat": "{{k8s_node_name}} rx" },
+        { "expr": "-rate(k8s_node_network_io{direction=\"transmit\", k8s_node_name=~\"$node\"}[$__rate_interval])", "legendFormat": "{{k8s_node_name}} tx" }
       ]
     },
     {
-      "id": 55,
+      "id": 402,
       "type": "timeseries",
-      "title": "Disk Operations per Node",
-      "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 12,
-        "y": 225
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
-      },
+      "title": "Pod Network I/O (kubeletstats)",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 97 },
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
       "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "palette-classic"
-          },
-          "custom": {
-            "lineWidth": 1.5,
-            "fillOpacity": 10,
-            "showPoints": "never",
-            "spanNulls": true
-          },
-          "unit": "iops"
-        }
+        "defaults": { "unit": "Bps", "custom": { "fillOpacity": 10, "lineWidth": 2 } }
       },
-      "options": {
-        "legend": {
-          "calcs": [
-            "mean",
-            "max",
-            "lastNotNull"
-          ],
-          "displayMode": "table",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
+      "options": { "tooltip": { "mode": "multi" } },
       "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "expr": "rate(system_disk_operations_total{direction='read',host_name=~'$node'}[$__rate_interval])",
-          "refId": "A",
-          "legendFormat": "{{host_name}} {{device}} read",
-          "range": true
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "expr": "rate(system_disk_operations_total{direction='write',host_name=~'$node'}[$__rate_interval])",
-          "refId": "B",
-          "legendFormat": "{{host_name}} {{device}} write",
-          "range": true
-        }
+        { "expr": "rate(k8s_pod_network_io{direction=\"receive\", k8s_namespace_name=~\"$namespace\", k8s_pod_name=~\"$pod\"}[$__rate_interval])", "legendFormat": "{{k8s_pod_name}} rx" },
+        { "expr": "-rate(k8s_pod_network_io{direction=\"transmit\", k8s_namespace_name=~\"$namespace\", k8s_pod_name=~\"$pod\"}[$__rate_interval])", "legendFormat": "{{k8s_pod_name}} tx" }
       ]
     },
     {
-      "id": 56,
+      "id": 403,
       "type": "timeseries",
-      "title": "Disk Pending Operations",
-      "gridPos": {
-        "h": 6,
-        "w": 12,
-        "x": 0,
-        "y": 233
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
-      },
+      "title": "Node Network Errors (kubeletstats)",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 105 },
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
       "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "palette-classic"
-          },
-          "custom": {
-            "lineWidth": 1.5,
-            "fillOpacity": 10,
-            "showPoints": "never",
-            "spanNulls": true
-          },
-          "unit": "short"
-        }
+        "defaults": { "unit": "short", "custom": { "fillOpacity": 10, "lineWidth": 2 } }
       },
-      "options": {
-        "legend": {
-          "calcs": [
-            "mean",
-            "max",
-            "lastNotNull"
-          ],
-          "displayMode": "table",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
+      "options": { "tooltip": { "mode": "multi" } },
       "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "expr": "system_disk_pending_operations{host_name=~'$node'}",
-          "refId": "A",
-          "legendFormat": "{{host_name}} {{device}}",
-          "range": true
-        }
+        { "expr": "rate(k8s_node_network_errors{k8s_node_name=~\"$node\"}[$__rate_interval])", "legendFormat": "{{k8s_node_name}} {{direction}}" }
       ]
     },
     {
-      "id": 57,
+      "id": 404,
       "type": "timeseries",
-      "title": "Filesystem Inodes Usage",
-      "gridPos": {
-        "h": 6,
-        "w": 12,
-        "x": 12,
-        "y": 233
+      "title": "VM Host Network I/O (hostmetrics)",
+      "description": "system.network.io from hostmetrics receiver — actual VM NIC traffic",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 105 },
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "fieldConfig": {
+        "defaults": { "unit": "Bps", "custom": { "fillOpacity": 10, "lineWidth": 2 } }
       },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
+      "options": { "tooltip": { "mode": "multi" } },
+      "targets": [
+        { "expr": "rate(system_network_io_bytes_total{direction=\"receive\", host_name=~\"$node\"}[$__rate_interval])", "legendFormat": "{{host_name}} {{device}} rx" },
+        { "expr": "-rate(system_network_io_bytes_total{direction=\"transmit\", host_name=~\"$node\"}[$__rate_interval])", "legendFormat": "{{host_name}} {{device}} tx" }
+      ]
+    },
+    {
+      "id": 405,
+      "type": "timeseries",
+      "title": "VM Host Network Errors & Drops (hostmetrics)",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 113 },
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "fieldConfig": {
+        "defaults": { "unit": "short", "custom": { "fillOpacity": 10, "lineWidth": 2 } }
       },
+      "options": { "tooltip": { "mode": "multi" } },
+      "targets": [
+        { "expr": "rate(system_network_errors_total{host_name=~\"$node\"}[$__rate_interval])", "legendFormat": "{{host_name}} errors {{direction}}" },
+        { "expr": "rate(system_network_dropped_total{host_name=~\"$node\"}[$__rate_interval])", "legendFormat": "{{host_name}} dropped {{direction}}" }
+      ]
+    },
+    {
+      "id": 406,
+      "type": "timeseries",
+      "title": "Pod Network Errors (kubeletstats)",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 113 },
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "fieldConfig": {
+        "defaults": { "unit": "short", "custom": { "fillOpacity": 10, "lineWidth": 2 } }
+      },
+      "options": { "tooltip": { "mode": "multi" } },
+      "targets": [
+        { "expr": "rate(k8s_pod_network_errors{k8s_namespace_name=~\"$namespace\", k8s_pod_name=~\"$pod\"}[$__rate_interval])", "legendFormat": "{{k8s_pod_name}} {{direction}}" }
+      ]
+    },
+
+    {
+      "id": 500,
+      "type": "row",
+      "title": "Disk & Filesystem (hostmetrics receiver - system_*)",
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 121 }
+    },
+    {
+      "id": 501,
+      "type": "timeseries",
+      "title": "Disk I/O Throughput (read/write)",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 122 },
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "fieldConfig": {
+        "defaults": { "unit": "Bps", "custom": { "fillOpacity": 15, "lineWidth": 2 } }
+      },
+      "options": { "tooltip": { "mode": "multi" } },
+      "targets": [
+        { "expr": "rate(system_disk_io_bytes_total{direction=\"read\", host_name=~\"$node\"}[$__rate_interval])", "legendFormat": "{{host_name}} {{device}} read" },
+        { "expr": "-rate(system_disk_io_bytes_total{direction=\"write\", host_name=~\"$node\"}[$__rate_interval])", "legendFormat": "{{host_name}} {{device}} write" }
+      ]
+    },
+    {
+      "id": 502,
+      "type": "timeseries",
+      "title": "Disk IOPS (read/write)",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 122 },
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "fieldConfig": {
+        "defaults": { "unit": "iops", "custom": { "fillOpacity": 15, "lineWidth": 2 } }
+      },
+      "options": { "tooltip": { "mode": "multi" } },
+      "targets": [
+        { "expr": "rate(system_disk_operations_total{direction=\"read\", host_name=~\"$node\"}[$__rate_interval])", "legendFormat": "{{host_name}} {{device}} read" },
+        { "expr": "rate(system_disk_operations_total{direction=\"write\", host_name=~\"$node\"}[$__rate_interval])", "legendFormat": "{{host_name}} {{device}} write" }
+      ]
+    },
+    {
+      "id": 503,
+      "type": "timeseries",
+      "title": "Disk Queue Depth",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 130 },
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "fieldConfig": {
+        "defaults": { "unit": "short", "custom": { "fillOpacity": 10, "lineWidth": 2 } }
+      },
+      "options": { "tooltip": { "mode": "multi" } },
+      "targets": [
+        { "expr": "system_disk_pending_operations{host_name=~\"$node\"}", "legendFormat": "{{host_name}} {{device}}" }
+      ]
+    },
+    {
+      "id": 504,
+      "type": "gauge",
+      "title": "Filesystem Usage %",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 130 },
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
       "fieldConfig": {
         "defaults": {
-          "color": {
-            "mode": "palette-classic"
-          },
-          "custom": {
-            "lineWidth": 1.5,
-            "fillOpacity": 10,
-            "showPoints": "never",
-            "spanNulls": true
-          },
-          "unit": "short"
+          "unit": "percentunit",
+          "min": 0,
+          "max": 1,
+          "color": { "mode": "thresholds" },
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "orange", "value": 0.75 }, { "color": "red", "value": 0.9 }] }
         }
       },
-      "options": {
-        "legend": {
-          "calcs": [
-            "mean",
-            "max",
-            "lastNotNull"
-          ],
-          "displayMode": "table",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] } },
       "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "expr": "system_filesystem_inodes_usage{state='used',host_name=~'$node',mountpoint!~'/boot.*|/sys.*|/proc.*|/dev.*|/run.*'}",
-          "refId": "A",
-          "legendFormat": "{{host_name}} {{mountpoint}}",
-          "range": true
-        }
+        { "expr": "system_filesystem_utilization{host_name=~\"$node\", mountpoint!~\"/boot.*|/sys.*|/proc.*|/dev.*|/run.*\"}", "legendFormat": "{{host_name}} {{mountpoint}}" }
+      ]
+    },
+    {
+      "id": 505,
+      "type": "timeseries",
+      "title": "Filesystem Space Used",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 138 },
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "fieldConfig": {
+        "defaults": { "unit": "bytes", "custom": { "fillOpacity": 15, "lineWidth": 2 } }
+      },
+      "options": { "tooltip": { "mode": "multi" } },
+      "targets": [
+        { "expr": "system_filesystem_usage_bytes{state=\"used\", host_name=~\"$node\", mountpoint!~\"/boot.*|/sys.*|/proc.*|/dev.*|/run.*\"}", "legendFormat": "{{host_name}} {{mountpoint}} used" }
+      ]
+    },
+    {
+      "id": 506,
+      "type": "timeseries",
+      "title": "Filesystem Inodes Used",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 138 },
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "fieldConfig": {
+        "defaults": { "unit": "short", "custom": { "fillOpacity": 10, "lineWidth": 2 } }
+      },
+      "options": { "tooltip": { "mode": "multi" } },
+      "targets": [
+        { "expr": "system_filesystem_inodes_usage{state=\"used\", host_name=~\"$node\", mountpoint!~\"/boot.*|/sys.*|/proc.*|/dev.*|/run.*\"}", "legendFormat": "{{host_name}} {{mountpoint}}" }
       ]
     }
-  ],
-  "refresh": "30s",
-  "schemaVersion": 38,
-  "tags": [
-    "kubernetes",
-    "otel",
-    "k8s",
-    "complete"
   ],
   "templating": {
     "list": [
       {
-        "current": {},
-        "hide": 0,
-        "includeAll": false,
-        "label": "Data source",
-        "multi": false,
         "name": "DS_PROMETHEUS",
-        "options": [],
+        "type": "datasource",
         "query": "prometheus",
-        "refresh": 1,
-        "type": "datasource"
+        "current": {},
+        "hide": 0
       },
       {
-        "current": {},
-        "hide": 0,
-        "includeAll": true,
-        "allValue": ".*",
-        "label": "Node",
-        "multi": true,
         "name": "node",
-        "datasource": {
-          "type": "prometheus",
-          "uid": "${DS_PROMETHEUS}"
-        },
-        "definition": "label_values(k8s_node_condition_ready, k8s_node_name)",
-        "query": {
-          "query": "label_values(k8s_node_condition_ready, k8s_node_name)",
-          "refId": "StandardVariableQuery"
-        },
-        "options": [],
+        "type": "query",
+        "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+        "query": "label_values(k8s_node_condition_ready, k8s_node_name)",
         "refresh": 2,
-        "sort": 1,
-        "type": "query"
-      },
-      {
-        "current": {},
-        "hide": 0,
         "includeAll": true,
         "allValue": ".*",
-        "label": "Namespace",
         "multi": true,
+        "current": { "selected": true, "text": "All", "value": "$__all" }
+      },
+      {
         "name": "namespace",
-        "datasource": {
-          "type": "prometheus",
-          "uid": "${DS_PROMETHEUS}"
-        },
-        "definition": "label_values(k8s_pod_phase, k8s_namespace_name)",
-        "query": {
-          "query": "label_values(k8s_pod_phase, k8s_namespace_name)",
-          "refId": "StandardVariableQuery"
-        },
-        "options": [],
+        "type": "query",
+        "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+        "query": "label_values(k8s_namespace_phase, k8s_namespace_name)",
         "refresh": 2,
-        "sort": 1,
-        "type": "query"
-      },
-      {
-        "current": {},
-        "hide": 0,
         "includeAll": true,
         "allValue": ".*",
-        "label": "Pod",
         "multi": true,
+        "current": { "selected": true, "text": "All", "value": "$__all" }
+      },
+      {
         "name": "pod",
-        "datasource": {
-          "type": "prometheus",
-          "uid": "${DS_PROMETHEUS}"
-        },
-        "definition": "label_values(k8s_pod_cpu_usage{k8s_namespace_name=~\"$namespace\"}, k8s_pod_name)",
-        "query": {
-          "query": "label_values(k8s_pod_cpu_usage{k8s_namespace_name=~\"$namespace\"}, k8s_pod_name)",
-          "refId": "StandardVariableQuery"
-        },
-        "options": [],
+        "type": "query",
+        "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+        "query": "label_values(k8s_pod_phase{k8s_namespace_name=~\"$namespace\"}, k8s_pod_name)",
         "refresh": 2,
-        "sort": 1,
-        "type": "query"
+        "includeAll": true,
+        "allValue": ".*",
+        "multi": true,
+        "current": { "selected": true, "text": "All", "value": "$__all" }
       }
     ]
   },
-  "time": {
-    "from": "now-3h",
-    "to": "now"
-  },
+  "time": { "from": "now-1h", "to": "now" },
   "timepicker": {},
   "timezone": "browser",
-  "title": "K8s Cluster — OTel Complete",
-  "uid": "k8s-otel-final-v1",
-  "version": 3
+  "title": "K8s + VM Host Metrics (OpenTelemetry)",
+  "uid": "k8s-otel-vm-metrics",
+  "version": 1
 }

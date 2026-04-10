@@ -249,10 +249,9 @@ config:
     extensions: [health_check]
     pipelines:
       metrics:
-           # NOTE: hostmetrics + kubeletstats receivers are auto-added by presets
-        # Only list receivers YOU defined above (otlp, prometheus)
-        # Presets append their receivers automatically
-        receivers: [otlp, prometheus]
+        # hostmetrics + kubeletstats MUST be listed explicitly when you define
+        # the pipeline section — presets do NOT auto-merge into explicit pipelines
+        receivers: [otlp, prometheus, hostmetrics, kubeletstats]
         processors: [memory_limiter, k8sattributes, resourcedetection, batch]
         exporters: [otlp, debug]
       logs:

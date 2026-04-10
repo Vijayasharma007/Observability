@@ -237,7 +237,7 @@ config:
     extensions: [health_check]
     pipelines:
       metrics:
-        receivers: [otlp, prometheus, hostmetrics]
+        receivers: [otlp, prometheus, hostmetrics, kubeletstats]
         processors: [memory_limiter, k8sattributes, resourcedetection, batch]
         exporters: [otlp, debug]
  
