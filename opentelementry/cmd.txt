@@ -1,0 +1,47 @@
+ curl -s "http://35.238.253.114:9090/api/v1/label/__name__/values" |   python3 -c "import sys,json; d=json.load(sys.stdin); [print(x) for x in d['data'] if 'system' in x or 'host' in x or 'k8s' in x]"
+
+
+ helm upgrade --install otel-agent open-telemetry/opentelemetry-collector   --namespace monitoring   --values values-agent.yaml
+
+
+ helm upgrade --install otel-gateway open-telemetry/opentelemetry-collector   --namespace monitoring   --values values-gateway.yaml
+
+
+ curl -s "http://34.72.142.8:9090/api/v1/label/__name__/values" | \
+python3 -c "import sys, json; d=json.load(sys.stdin); [print(x) for x in sorted(d['data'])]"
+
+
+
+
+
+# Group by prefix to see which receivers are contributing
+curl -s "http://34.72.142.8:9090/api/v1/label/__name__/values" | python3 -c "
+import sys,json
+from collections import defaultdict
+d=json.load(sys.stdin)
+names=sorted(d['data'])
+groups=defaultdict(list)
+for n in names:
+    prefix=n.split('_')[0]
+    groups[prefix].append(n)
+print(f'Total metrics: {len(names)}')
+print()
+for prefix,metrics in sorted(groups.items()):
+    print(f'--- {prefix}_* ({len(metrics)} metrics) ---')
+    for m in metrics:
+        print(f'  {m}')
+"
+
+
+
+
+
+# All metric names currently in Prometheus (sent by gateway)
+curl -s "http://34.72.142.8:9090/api/v1/label/__name__/values" | python3 -c "
+import sys,json
+d=json.load(sys.stdin)
+names=sorted(d['data'])
+print(f'Total metrics: {len(names)}')
+for n in names:
+    print(n)
+"

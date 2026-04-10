@@ -1,0 +1,304 @@
+nameOverride: otel-collector-agent
+
+# What it does: Overrides the default Helm release name for all created resources (DaemonSet, Service, etc.)
+# Why we use it: To have a clean, predictable name instead of Helm's random suffix
+# Purpose: Easy identification, log grepping, DNS references (otel-collector-agent-opentelemetry-collector.monitoring.svc.cluster.local)
+
+
+mode: daemonset   # ← DaemonSet: 1 pod per node automatically
+
+# What it does: Tells Helm to create a DaemonSet (1 pod per node automatically)
+# Why we use it: Agents need to run on **every node** to access local /var/log/pods, hostmetrics, kubelet stats
+# Purpose: Collect host-level and container logs/metrics from all nodes without manual placement
+
+presets:
+  hostMetrics:
+    enabled: true          # Injects: hostmetrics receiver (CPU/mem/disk/network per node)
+
+# What it does: Automatically adds hostmetrics receiver + mounts /hostfs
+# Why we use it: Collects node OS metrics (CPU, memory, disk, network, processes)
+# Purpose: Node-level visibility (not available from central)
+
+  kubeletMetrics:
+    enabled: true          # Injects: kubeletstats receiver (container/pod metrics)
+
+# What it does: Adds kubeletstats receiver + RBAC for /nodes/stats
+# Why we use it: Collects pod/container-level metrics from kubelet API
+# Purpose: CPU/memory usage per container/pod on the local nodes
+
+
+  kubernetesAttributes:
+    enabled: true          # Injects: k8sattributes processor (enriches all signals)
+    extractAllPodLabels: true
+    extractAllPodAnnotations: true
+
+# What it does: Adds k8sattributes processor to enrich all signals with K8s metadata
+# Why we use it: Automatically attaches pod name, namespace, labels, annotations to metrics/logs
+# Purpose: Makes logs/metrics searchable/filterable in backend (e.g., Loki query by pod name)
+
+  clusterMetrics:
+    enabled: false         # KEEP FALSE on DaemonSet — would produce duplicate cluster metrics (once per node x3 nodes)
+
+# What it does: Would add k8s_cluster receiver (cluster-wide metrics)
+# Why we use it: false on DaemonSet — true would duplicate metrics (once per node)
+# Purpose: Avoid duplication; collect cluster metrics once (from gateway or single Deployment)
+
+  logsCollection:
+    enabled: true          # Injects: filelog receiver (reads /var/log/pods on each node)
+    includeCollectorLogs: false
+    storeCheckpoints: true
+
+# What it does: Adds filelog receiver + volume mounts for /var/log/pods
+# Why we use it: Reads container stdout/stderr logs from local node
+# Purpose: Core feature for collecting **all pod container logs** on the node
+
+serviceAccount:
+  create: true
+  name: otel-collector-agent
+
+# What it does: Creates a ServiceAccount for the pods
+# Why we use it: Needed for kubelet API access, RBAC, k8sattributes processor
+# Purpose: Securely authenticate to Kubernetes API (token mounted in pod)
+
+image:
+  repository: otel/opentelemetry-collector-contrib
+  tag: "0.146.0"
+  pullPolicy: IfNotPresent
+
+# What it does: Specifies the Docker image to run
+# Why we use it: 'contrib' includes filelog, prometheusremotewrite, loki, etc.
+# Purpose: Ensures all receivers/exporters are available (core image lacks many)
+
+
+command:
+  name: otelcol-contrib   
+
+# What it does: Overrides the entrypoint binary name
+# Why we use it: Contrib image uses 'otelcol-contrib' as the main binary
+# Purpose: Prevents "exec format error" or "no such file" crashes by using the correct binary for the contrib image
+
+resources:
+  limits:
+    cpu: 300m
+    memory: 512Mi
+  requests:
+    cpu: 150m
+    memory: 256Mi
+
+# What it does: Kubernetes resource requests & limits for agent pods
+# Why we use it: Prevents OOM or CPU starvation on nodes
+# Purpose: Safe per-node resource usage (logs can buffer in memory)
+
+useGOMEMLIMIT: true
+
+# What it does: Enables Go runtime GOMEMLIMIT (limits heap to ~80% of container memory)
+# Why we use it: Prevents Go GC from consuming all memory → avoids OOMKilled
+# Purpose: Critical for stability when collecting high-volume logs
+
+ports:
+  otlp:
+    enabled: true
+    containerPort: 4317
+    servicePort: 4317
+    protocol: TCP
+  otlp-http:
+    enabled: true
+    containerPort: 4318
+    servicePort: 4318
+    protocol: TCP
+  metrics:
+    enabled: true
+    containerPort: 8888
+    servicePort: 8888
+  jaeger-compact:
+    enabled: false
+  jaeger-grpc:
+    enabled: false
+  jaeger-thrift-http:
+    enabled: false
+  zipkin:
+    enabled: false
+
+# jaeger/zipkin disabled
+# What it does: Defines ports the collector listens on and exposes on Service
+# Why we use it: OTLP ports for sending data to gateway; metrics port for self-monitoring
+# Purpose: Agents push OTLP (metrics + logs) to gateway; metrics port allows monitoring collector health/performance
+
+
+livenessProbe:
+  httpGet:
+    port: 13133
+    path: /
+  initialDelaySeconds: 15
+  periodSeconds: 10
+
+readinessProbe:
+  httpGet:
+    port: 13133
+    path: /
+  initialDelaySeconds: 5
+  periodSeconds: 5
+
+config:
+  receivers:
+    otlp:
+      protocols:
+        grpc:
+          endpoint: 0.0.0.0:4317
+        http:
+          endpoint: 0.0.0.0:4318
+
+# What it does: Defines OTLP receiver (not needed on agent – agents don't receive)
+# Why we use it: Usually removed on agent (gateway receives)
+# Purpose: Only keep if agents forward to each other (rare)
+
+
+    prometheus:                                # Scrapes pods annotated with prometheus.io/scrape: "true" 
+      config:
+        scrape_configs:
+          - job_name: kubernetes-pods
+            scrape_interval: 30s
+            honor_labels: true
+            kubernetes_sd_configs:
+              - role: pod
+            relabel_configs:
+              - source_labels: [__meta_kubernetes_pod_annotation_prometheus_io_scrape]
+                action: keep
+                regex: "true"
+              - source_labels: [__meta_kubernetes_pod_annotation_prometheus_io_path]
+                action: replace
+                target_label: __metrics_path__
+                regex: (.+)
+              - source_labels: [__address__, __meta_kubernetes_pod_annotation_prometheus_io_port]
+                action: replace
+                regex: ([^:]+)(?::\d+)?;(\d+)
+                replacement: $1:$2
+                target_label: __address__
+              - action: labelmap
+                regex: __meta_kubernetes_pod_label_(.+)
+              - source_labels: [__meta_kubernetes_namespace]
+                action: replace
+                target_label: namespace
+              - source_labels: [__meta_kubernetes_pod_name]
+                action: replace
+                target_label: pod
+
+
+# Your pod/service scrape configs
+# What it does: Adds Prometheus receiver to scrape annotated pods/services
+# Why we use it: Collects custom app metrics (e.g. /metrics endpoints)
+# Purpose: App-level metrics (not just K8s system metrics)
+
+
+  processors:
+    memory_limiter:
+      check_interval: 1s
+      limit_percentage: 65
+      spike_limit_percentage: 20
+    batch:
+      send_batch_size: 10000
+      send_batch_max_size: 20000
+      timeout: 10s
+    resourcedetection:
+      detectors: [env, system ]   
+      timeout: 2s
+      override: false
+    # k8sattributes is auto-injected by kubernetesAttributes preset
+    # but we override it here for extra metadata extraction
+    k8sattributes:
+      auth_type: serviceAccount
+      passthrough: false
+      extract:
+        metadata:
+          - service.instance.id
+          - service.name
+          - service.namespace
+          - service.version
+          - k8s.daemonset.name
+          - k8s.deployment.name
+          - k8s.job.name
+          - k8s.namespace.name
+          - k8s.pod.name
+          - k8s.replicaset.name
+          - k8s.statefulset.name
+
+# What it does: Defines processing steps
+# Why we use it: memory_limiter prevents OOM, batch reduces network calls, resourcedetection adds env info, k8sattributes adds K8s metadata
+# Purpose: Efficient, enriched data before export
+
+  exporters:
+    otlp:
+      endpoint: "otel-gateway-otel-gateway-prod.monitoring.svc.cluster.local:4317"
+      tls:
+        insecure: true
+    debug:
+      verbosity: normal
+
+# What it does: OTLP exporter sends metrics/logs to gateway
+# Why we use it: Decouples collection (agent) from export (gateway)
+# Purpose: Centralized routing, filtering, buffering in gateway
+
+  extensions:
+    health_check: {}
+
+# What it does: Enables health_check endpoint for probes
+# Why we use it: Required by chart for liveness/readiness
+# Purpose: Kubernetes knows when pod is healthy
+
+  service:
+    extensions: [health_check]
+    pipelines:
+      metrics:
+           # NOTE: hostmetrics + kubeletstats receivers are auto-added by presets
+        # Only list receivers YOU defined above (otlp, prometheus)
+        # Presets append their receivers automatically
+        receivers: [otlp, prometheus]
+        processors: [memory_limiter, k8sattributes, resourcedetection, batch]
+        exporters: [otlp, debug]
+      logs:
+        # NOTE: filelog receiver is auto-injected by logsCollection preset
+        # Only reference it here — do NOT define it under config.receivers
+        receivers: [filelog]
+        processors: [memory_limiter, k8sattributes, resourcedetection, batch]
+        exporters: [otlp]
+
+        # What it does: Defines data pipelines (routing receivers → processors → exporters)
+        # Why we use it: Separates metrics and logs flows
+        # Purpose: Metrics + logs collected locally → sent to gateway via OTLP
+
+autoscaling:
+  enabled: false
+
+# What it does: Enables HPA for the DaemonSet (rarely used)
+# Why we use it: DaemonSet scales with nodes, not load
+# Purpose: Almost never enabled on DaemonSet
+
+networkPolicy:
+  enabled: false   # Enable after pipeline is confirmed working
+  allowIngressFrom: []
+  egressRules:
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+      ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP
+        - port: 4317      # OTLP to gateway
+          protocol: TCP
+        - port: 4318
+          protocol: TCP
+        - port: 10250     # Kubelet API
+          protocol: TCP
+
+# What it does: Creates NetworkPolicy to restrict pod network access
+# Why we use it: Security – limits egress/ingress
+# Purpose: Production hardening (enable after testing) 
+
+
+# use this command to deploy the agent with the above configuration: [ for svc to the geteway ]
+
+# helm upgrade --install otel-agent open-telemetry/opentelemetry-collector \
+#   --namespace monitoring \
+#   --values values-agent.yaml

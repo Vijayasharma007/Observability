@@ -1,0 +1,64 @@
+apiVersion: monitoring.coreos.com/v1alpha1
+kind: AlertmanagerConfig
+metadata:
+  name: gmail-alerts
+  namespace: monitoring
+  labels:
+    alertmanagerConfig: kube-prometheus-stack-alertmanager   # ← confirm this matches your selector
+    resource: prometheus                                   # ← optional, but often used
+spec:
+  route:
+    receiver: gmail-team
+    groupBy: ['alertname', 'severity']          # ← camelCase: groupBy (array of strings)
+    groupWait: 30s                 
+    groupInterval: 5m              
+    repeatInterval: 4h              
+  receivers:
+  - name: gmail-team
+    emailConfigs:
+    - to: divyamarlint@gmail.com
+      from: 582vijayasharma@gmail.com
+      smarthost: smtp.gmail.com:587
+      authUsername: 582vijayasharma@gmail.com
+      authPassword:
+        name: gmail-smtp
+        key: password
+      requireTLS: true
+      sendResolved: true      # sends "resolved" emails too
+
+
+
+#  --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+
+# # slack-alertmanager-config.yaml
+# apiVersion: monitoring.coreos.com/v1alpha1
+# kind: AlertmanagerConfig
+# metadata:
+#   name: slack-notifications
+#   namespace: monitoring
+#   labels:
+#     # Must match your Alertmanager's selector (check with: kubectl get alertmanager -n monitoring -o yaml | grep -A5 selector)
+#     # Common default: alertmanagerConfig: kube-prometheus-stack-alertmanager
+#     resource: prometheus   # ← adjust if different
+# spec:
+#   route:
+#     receiver: slack-notifications
+#     group_by: ['severity']
+#     group_wait: 30s
+#     group_interval: 5m
+#     repeat_interval: 4h
+
+#   receivers:
+#   - name: slack-notifications
+#     slackConfigs:
+#     - apiURL:
+#         name: slack-webhook
+#         key: url
+#       channel: '#alerts'               # ← your Slack channel name (with #)
+#       sendResolved: true               # send "recovered" messages
+#       title: '{{ template "slack.default.title" . }}'
+#       text: '{{ template "slack.default.text" . }}'
+#       # Optional: prettier formatting
+#       color: '{{ if eq .Status "firing" }}danger{{ else }}good{{ end }}'
+#       pretext: 'Alert: {{ .Status | toUpper }} ({{ .Alerts.Firing | len }} active)'

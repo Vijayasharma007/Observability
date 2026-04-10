@@ -1,0 +1,39 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: service-discovery-deployment
+  labels:
+    app: api
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: api
+  template:
+    metadata:
+      labels:
+        app: api
+    spec:
+      containers:
+      - name: api
+        image: sanjeevkt720/prometheus-demo
+        ports:
+        - containerPort: 3000
+
+---
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: service-discovery-service
+  labels:
+    job: node-api
+    app: api
+spec:
+  selector:
+    app: api 
+  ports:
+  - name: service-discovery-service
+    protocol: TCP
+    port: 3000
+    targetPort: 3000

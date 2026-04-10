@@ -1,0 +1,208 @@
+nameOverride: otel-gateway-prod
+
+# What it does: Overrides the default Helm release name for all created resources (Deployment, Service, etc.)
+# Why we use it: To have a clean, predictable name instead of Helm's random suffix (e.g. otel-gateway-prod-abcdef)
+# Purpose: Makes it easier to identify, grep logs, reference in DNS (otel-gateway-prod-opentelemetry-collector.monitoring.svc.cluster.local)
+
+
+mode: deployment
+
+# What it does: Tells Helm to create a Deployment (replicas managed by ReplicaSet) instead of DaemonSet or StatefulSet
+# Why we use it: Gateway is central, stateless, scalable — Deployment is perfect for this
+# Purpose: Run multiple replicas for HA/load-balancing incoming OTLP traffic from agents
+
+replicaCount: 2
+
+presets:
+  clusterMetrics:
+    enabled: false
+
+  hostMetrics:
+    enabled: true
+  
+  kubeletMetrics:
+    enabled: true
+
+# What it does: Preset that adds k8s_cluster receiver (cluster-level metrics like node conditions, allocatable resources)
+# Why we use it: false = we disable it on gateway (agents or central scraper can collect it)
+# Purpose: Avoid duplicate metrics and unnecessary load on gateway (which should focus on receiving/exporting)
+
+image:
+  repository: otel/opentelemetry-collector-contrib
+  tag: "0.146.0"
+  pullPolicy: IfNotPresent
+
+command:
+  name: otelcol-contrib
+
+resources:
+  limits:
+    cpu: "1500m"
+    memory: "3Gi"
+  requests:
+    cpu: "750m"
+    memory: "1.5Gi"
+
+useGOMEMLIMIT: true
+
+ports:
+  otlp:
+    enabled: true
+    containerPort: 4317
+    servicePort: 4317
+    protocol: TCP
+  otlp-http:
+    enabled: true
+    containerPort: 4318
+    servicePort: 4318
+    protocol: TCP
+  metrics:
+    enabled: true
+    containerPort: 8888
+    servicePort: 8888
+  jaeger-compact:
+    enabled: false
+  jaeger-grpc:
+    enabled: false
+  jaeger-thrift-http:
+    enabled: false
+  zipkin:
+    enabled: false
+
+# What it does: Defines container ports and exposes them on the Service
+# Why we use it: OTLP/gRPC (4317) and OTLP/HTTP (4318) for receiving from agents
+# Purpose: Agents send metrics/logs/traces here; metrics port for monitoring collector itself
+
+livenessProbe:
+  httpGet:
+    port: 13133
+    path: /
+  initialDelaySeconds: 15
+  periodSeconds: 10
+
+readinessProbe:
+  httpGet:
+    port: 13133
+    path: /
+  initialDelaySeconds: 5
+  periodSeconds: 5
+
+config:
+  receivers:
+    otlp:
+      protocols:
+        grpc:
+          endpoint: 0.0.0.0:4317
+        http:
+          endpoint: 0.0.0.0:4318
+
+# What it does: Defines OTLP receiver (gRPC + HTTP)
+# Why we use it: Standard way agents send data to gateway
+# Purpose: Entry point for all telemetry from agents
+
+  processors:
+    memory_limiter:
+      check_interval: 1s
+      limit_percentage: 60
+      spike_limit_percentage: 20
+       # What it does: Drops data if memory usage exceeds limit (soft limit = 60%, spike = 20%)
+      # Why we use it: Prevents OOM under bursty load
+      # Purpose: Graceful degradation instead of crash
+    batch:
+      send_batch_size: 10000
+      send_batch_max_size: 20000
+      timeout: 10s
+      # What it does: Batches items before exporting (reduces network calls)
+      # Why we use it: Much better efficiency (especially for Loki/Prometheus)
+      # Purpose: Reduces latency and load on downstream systems
+
+    resourcedetection:
+      detectors: [env, system]
+      timeout: 2s
+      override: false
+      # What it does: Adds resource attributes (e.g. cloud.provider, k8s.cluster.name) from env/system
+      # Why we use it: Enriches logs/metrics with context without manual config
+      # Purpose: Makes logs searchable (e.g. by cluster/region)
+
+  exporters:
+    prometheusremotewrite:
+      endpoint: "http://34.72.142.8:9090/api/v1/write"
+      resource_to_telemetry_conversion:
+        enabled: true   
+      timeout: 30s
+      retry_on_failure:
+        enabled: true
+        initial_interval: 5s
+        max_interval: 30s
+        max_elapsed_time: 300s
+      remote_write_queue:
+        enabled: true
+        queue_size: 10000
+        num_consumers: 10
+
+          # What it does: Pushes metrics to Prometheus via remote_write protocol
+          # Why we use it: Native, efficient way to send metrics to central Prometheus
+          # Purpose: Your central metrics storage
+
+    # FIXED: loki exporter uses otlphttp protocol, not custom fields
+    # default_labels_enabled is NOT a valid field — removed to fix crash
+    otlphttp/loki:
+      endpoint: "http://34.72.142.8:3100/otlp"
+      tls:
+        insecure: true
+      # What it does: Sends logs (and traces if needed) to Loki via OTLP/HTTP
+      # Why we use it: Loki natively supports OTLP ingestion (since Loki 3.0+)
+      # Purpose: Your central log storage (structured logs with labels)
+
+    debug:
+      verbosity: normal
+
+# What it does: Logs telemetry data to stdout for debugging
+# Why we use it: Temporary – helps verify data flow
+# Purpose: Troubleshooting (remove or set to basic in production)
+
+  extensions:
+    health_check: {}
+
+  service:
+    extensions: [health_check]
+    pipelines:
+      metrics:
+        receivers: [otlp]
+        processors: [memory_limiter, resourcedetection, batch]
+        exporters: [prometheusremotewrite, debug]
+      logs:
+        receivers: [otlp]
+        processors: [memory_limiter, resourcedetection, batch]
+        exporters: [otlphttp/loki]   # sends logs to Loki via OTLP HTTP
+
+autoscaling:
+  enabled: false
+
+networkPolicy:
+  enabled: false
+  allowIngressFrom:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: monitoring
+  egressRules:
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+      ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP
+        - port: 9090      # Prometheus
+          protocol: TCP
+        - port: 3100      # Loki
+          protocol: TCP
+        - port: 4317
+          protocol: TCP
+        - port: 4318
+          protocol: TCP
+
+# helm upgrade --install otel-gateway open-telemetry/opentelemetry-collector \
+#   --namespace monitoring \
+#   --values values-gateway.yaml

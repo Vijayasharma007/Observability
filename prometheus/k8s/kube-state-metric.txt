@@ -1,0 +1,14 @@
+helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
+
+
+helm install kube-state-metrics prometheus-community/kube-state-metrics \
+  -n monitoring \
+  --set service.type=NodePort \
+  --set service.nodePort=31001
+
+  
+To find kube-state-metrics
+  
+curl -s -u admin:Admin123@ \
+  "http://localhost:9090/api/v1/label/__name__/values" | \
+  jq '.data[] | select(startswith("kube_"))'

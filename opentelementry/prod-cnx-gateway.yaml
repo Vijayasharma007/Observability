@@ -1,0 +1,168 @@
+nameOverride: otel-gateway-prod
+mode: deployment
+replicaCount: 1
+ 
+presets:
+  clusterMetrics:
+    enabled: true
+    
+  hostMetrics:
+    enabled: true
+  
+  kubeletMetrics:
+    enabled: true
+
+image:
+  repository: otel/opentelemetry-collector-contrib
+  tag: "0.146.0"
+  pullPolicy: IfNotPresent
+ 
+command:
+  name: otelcol-contrib
+ 
+resources:
+  limits:
+    cpu: "1500m"
+    memory: "3Gi"
+  requests:
+    cpu: "750m"
+    memory: "1.5Gi"
+ 
+useGOMEMLIMIT: true
+ 
+ports:
+  otlp:
+    enabled: true
+    containerPort: 4317
+    servicePort: 4317
+    protocol: TCP
+  otlp-http:
+    enabled: true
+    containerPort: 4318
+    servicePort: 4318
+    protocol: TCP
+  metrics:
+    enabled: true
+    containerPort: 8888
+    servicePort: 8888
+    protocol: TCP
+  jaeger-compact:
+    enabled: false
+  jaeger-grpc:
+    enabled: false
+  jaeger-thrift-http:
+    enabled: false
+  zipkin:
+    enabled: false
+ 
+livenessProbe:
+  httpGet:
+    port: 13133
+    path: /
+  initialDelaySeconds: 15
+  periodSeconds: 10
+ 
+readinessProbe:
+  httpGet:
+    port: 13133
+    path: /
+  initialDelaySeconds: 5
+  periodSeconds: 5
+ 
+config:
+ 
+  receivers:
+    otlp:
+      protocols:
+        grpc:
+          endpoint: 0.0.0.0:4317
+        http:
+          endpoint: 0.0.0.0:4318
+ 
+  processors:
+    memory_limiter:
+      check_interval: 1s
+      limit_percentage: 60
+      spike_limit_percentage: 20
+    batch:
+      send_batch_size: 10000
+      send_batch_max_size: 20000
+      timeout: 10s
+    resourcedetection:
+      detectors: [env, system]
+      timeout: 2s
+      override: false
+ 
+  exporters:
+    prometheusremotewrite:
+      endpoint: "https://localhost:9090/api/v1/write"
+      auth:
+        authenticator: basicauth/prometheus
+      tls:
+        insecure: true
+      resource_to_telemetry_conversion:
+        enabled: true
+      add_metric_suffixes: true
+      target_info:
+        enabled: true
+      timeout: 30s
+      retry_on_failure:
+        enabled: true
+        initial_interval: 5s
+        max_interval: 30s
+        max_elapsed_time: 300s
+      remote_write_queue:
+        enabled: true
+        queue_size: 10000
+        num_consumers: 10
+    debug:
+      verbosity: normal
+ 
+  extensions:
+    health_check: {}
+    basicauth/prometheus:
+      client_auth:
+        username: your_username
+        password: your_password
+
+ 
+  service:
+    extensions: [health_check, basicauth/prometheus]
+    pipelines:
+      metrics:
+        receivers: [otlp]
+        processors: [memory_limiter, resourcedetection, batch]
+        exporters: [prometheusremotewrite, debug]
+ 
+autoscaling:
+  enabled: false
+ 
+networkPolicy:
+  enabled: false
+  allowIngressFrom:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: monitoring
+  egressRules:
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+      ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP
+        - port: 9090
+          protocol: TCP
+        - port: 3100
+          protocol: TCP
+        - port: 4317
+          protocol: TCP
+        - port: 4318
+          protocol: TCP
+        - port: 9200
+          protocol: TCP
+ 
+# helm upgrade --install otel-gateway open-telemetry/opentelemetry-collector \
+#   --namespace monitoring \
+#   --values values-gateway.yaml
